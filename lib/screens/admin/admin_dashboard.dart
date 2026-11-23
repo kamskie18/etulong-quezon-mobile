@@ -5,6 +5,7 @@ import '../../providers/language_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../widgets/app_header.dart';
 import 'audit_logs_screen.dart';
+import '../evaluation/sus_survey_screen.dart';
 import '../settings/settings_screen.dart';
 
 class AdminDashboard extends StatefulWidget {
@@ -255,6 +256,98 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 24),
+
+            // Research Usability Evaluation (SUS) Section per Chapter 3.10
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Theme.of(context).cardTheme.color,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFF0D5C75).withOpacity(0.3)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: const [
+                          Icon(Icons.query_stats, color: Color(0xFF0D5C75)),
+                          SizedBox(width: 8),
+                          Text(
+                            'Thesis Evaluation (SUS Usability)',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF0D5C75),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFDCFCE7),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          widget.appState.averageSusRating,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF15803D),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${widget.appState.averageSusScore.toStringAsFixed(1)} / 100',
+                              style: const TextStyle(
+                                fontSize: 26,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF0D5C75),
+                              ),
+                            ),
+                            Text(
+                              'Average System Usability Scale Score (${widget.appState.susSubmissions.length} respondents)',
+                              style: TextStyle(
+                                  fontSize: 11, color: Colors.grey[600]),
+                            ),
+                          ],
+                        ),
+                      ),
+                      OutlinedButton(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => SusSurveyScreen(
+                                appState: widget.appState,
+                                lang: widget.lang,
+                                theme: widget.theme,
+                              ),
+                            ),
+                          );
+                        },
+                        child: const Text('Take / Test SUS',
+                            style: TextStyle(fontSize: 12)),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 24),
 

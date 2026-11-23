@@ -5,6 +5,7 @@ import '../../providers/theme_provider.dart';
 import '../constituent/constituent_dashboard.dart';
 import '../staff/staff_dashboard.dart';
 import '../admin/admin_dashboard.dart';
+import '../evaluation/sus_survey_screen.dart';
 import '../welcome_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -263,6 +264,36 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 value: theme.isSeniorMode,
                 onChanged: (val) => theme.toggleSeniorMode(val),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // In-App SUS Usability Survey (Thesis Appendix E)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.rate_review_outlined,
+                    color: Color(0xFF0D5C75)),
+                title: const Text(
+                  'Take Usability Survey (SUS Test)',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: const Text(
+                  'Thesis Appendix E 10-item System Usability Scale instrument',
+                  style: TextStyle(fontSize: 11),
+                ),
+                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => SusSurveyScreen(
+                        appState: appState,
+                        lang: lang,
+                        theme: theme,
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
             const SizedBox(height: 24),

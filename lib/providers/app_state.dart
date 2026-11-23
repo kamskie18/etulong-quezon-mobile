@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/application.dart';
 import '../models/notification_item.dart';
+import '../models/evaluation_models.dart';
 
 enum UserRole {
   constituent,
@@ -21,9 +22,31 @@ class AppState extends ChangeNotifier {
 
   List<AssistanceApplication> _applications = [];
   List<NotificationItem> _notifications = [];
+  List<SusSubmission> _susSubmissions = [];
 
   List<AssistanceApplication> get applications => _applications;
   List<NotificationItem> get notifications => _notifications;
+  List<SusSubmission> get susSubmissions => _susSubmissions;
+
+  double get averageSusScore {
+    if (_susSubmissions.isEmpty) return 0.0;
+    final total =
+        _susSubmissions.fold<double>(0.0, (sum, item) => sum + item.score);
+    return total / _susSubmissions.length;
+  }
+
+  String get averageSusRating {
+    final avg = averageSusScore;
+    if (avg >= 85.0) return 'Grade A (Excellent)';
+    if (avg >= 70.0) return 'Grade B (Good / Acceptable)';
+    if (avg >= 50.0) return 'Grade C (Marginal)';
+    return 'Grade F (Poor)';
+  }
+
+  void addSusSubmission(SusSubmission sub) {
+    _susSubmissions.insert(0, sub);
+    notifyListeners();
+  }
 
   AppState() {
     _seedInitialData();
@@ -331,6 +354,28 @@ class AppState extends ChangeNotifier {
         timestamp: DateTime.now().subtract(const Duration(days: 4)),
         referenceNumber: 'TQ-2026-0812',
         isRead: true,
+      ),
+    ];
+
+    // 3. Initial Mock SUS Survey Responses (Matching Pilot Sample in Chapter 1.2 & 3.10)
+    _susSubmissions = [
+      SusSubmission(
+        participantCode: 'APP-001',
+        role: 'Applicant',
+        timestamp: DateTime.now().subtract(const Duration(days: 3)),
+        responses: {1: 5, 2: 2, 3: 5, 4: 1, 5: 4, 6: 2, 7: 5, 8: 1, 9: 5, 10: 2},
+      ),
+      SusSubmission(
+        participantCode: 'APP-002',
+        role: 'Applicant',
+        timestamp: DateTime.now().subtract(const Duration(days: 2)),
+        responses: {1: 4, 2: 2, 3: 4, 4: 2, 5: 4, 6: 1, 7: 4, 8: 2, 9: 4, 10: 2},
+      ),
+      SusSubmission(
+        participantCode: 'STF-001',
+        role: 'Staff',
+        timestamp: DateTime.now().subtract(const Duration(days: 1)),
+        responses: {1: 5, 2: 1, 3: 5, 4: 1, 5: 5, 6: 1, 7: 5, 8: 1, 9: 5, 10: 1},
       ),
     ];
   }

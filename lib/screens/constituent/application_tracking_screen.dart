@@ -5,6 +5,7 @@ import '../../providers/language_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../widgets/status_badge.dart';
 import '../../widgets/timeline_widget.dart';
+import '../../widgets/claim_stub_dialog.dart';
 
 class ApplicationTrackingScreen extends StatefulWidget {
   final AppState appState;
@@ -254,6 +255,29 @@ class _ApplicationTrackingScreenState extends State<ApplicationTrackingScreen> {
               ],
             ),
           ),
+        ),
+        const SizedBox(height: 14),
+
+        // Digital Claim Stub Button
+        OutlinedButton.icon(
+          icon: const Icon(Icons.receipt_long, color: Color(0xFF0D5C75)),
+          label: const Text(
+            'View Official Claim Stub / Acknowledgement Slip',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+          ),
+          style: OutlinedButton.styleFrom(
+            side: const BorderSide(color: Color(0xFF0D5C75), width: 1.5),
+            backgroundColor: const Color(0xFF0D5C75).withOpacity(0.04),
+          ),
+          onPressed: () {
+            showDialog(
+              context: context,
+              builder: (ctx) => ClaimStubDialog(
+                app: app,
+                langCode: widget.lang.langCode,
+              ),
+            );
+          },
         ),
         const SizedBox(height: 24),
 

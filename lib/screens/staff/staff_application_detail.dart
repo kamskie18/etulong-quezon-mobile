@@ -4,6 +4,7 @@ import '../../providers/app_state.dart';
 import '../../providers/language_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../widgets/status_badge.dart';
+import '../../widgets/document_preview_dialog.dart';
 import 'ocr_scanner_skeleton.dart';
 
 class StaffApplicationDetail extends StatefulWidget {
@@ -289,7 +290,6 @@ class _StaffApplicationDetailState extends State<StaffApplicationDetail> {
             ..._currentApp.documents.map((doc) {
               return Container(
                 margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: Theme.of(context).cardTheme.color,
                   borderRadius: BorderRadius.circular(14),
@@ -300,60 +300,117 @@ class _StaffApplicationDetailState extends State<StaffApplicationDetail> {
                     width: doc.isVerifiedByStaff ? 1.5 : 1,
                   ),
                 ),
-                child: Row(
-                  children: [
-                    Icon(
-                      doc.isVerifiedByStaff
-                          ? Icons.check_box
-                          : Icons.check_box_outline_blank,
-                      color: doc.isVerifiedByStaff
-                          ? Colors.green
-                          : Colors.grey[400],
-                      size: 24,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            doc.name,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            doc.isVerifiedByStaff
-                                ? 'Verified by staff (Present & legible)'
-                                : 'Awaiting staff inspection',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: doc.isVerifiedByStaff
-                                  ? Colors.green[700]
-                                  : Colors.orange[700],
-                            ),
-                          ),
-                        ],
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () {
+                    showDialog(
+                      context: context,
+                      builder: (ctx) => DocumentPreviewDialog(
+                        document: doc,
+                        app: _currentApp,
+                        onSave: (isVerified, remarks) {
+                          widget.appState.toggleDocumentVerification(
+                            _currentApp.referenceNumber,
+                            doc.id,
+                            isVerified,
+                          );
+                          doc.remarks = remarks;
+                          setState(() {
+                            _currentApp = widget.appState
+                                .findByReference(_currentApp.referenceNumber)!;
+                          });
+                        },
                       ),
+                    );
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: [
+                        Icon(
+                          doc.isVerifiedByStaff
+                              ? Icons.check_box
+                              : Icons.check_box_outline_blank,
+                          color: doc.isVerifiedByStaff
+                              ? Colors.green
+                              : Colors.grey[400],
+                          size: 24,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                doc.name,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                doc.isVerifiedByStaff
+                                    ? (doc.remarks?.isNotEmpty == true
+                                        ? 'Verified: ${doc.remarks}'
+                                        : 'Verified by staff (Present & legible)')
+                                    : (doc.remarks?.isNotEmpty == true
+                                        ? 'Issue: ${doc.remarks}'
+                                        : 'Tap to inspect / verify document'),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: doc.isVerifiedByStaff
+                                      ? Colors.green[700]
+                                      : Colors.orange[700],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Inspect Document',
+                          icon: const Icon(Icons.visibility_outlined,
+                              size: 20, color: Color(0xFF0D5C75)),
+                          onPressed: () {
+                            showDialog(
+                              context: context,
+                              builder: (ctx) => DocumentPreviewDialog(
+                                document: doc,
+                                app: _currentApp,
+                                onSave: (isVerified, remarks) {
+                                  widget.appState.toggleDocumentVerification(
+                                    _currentApp.referenceNumber,
+                                    doc.id,
+                                    isVerified,
+                                  );
+                                  doc.remarks = remarks;
+                                  setState(() {
+                                    _currentApp = widget.appState.findByReference(
+                                        _currentApp.referenceNumber)!;
+                                  });
+                                },
+                              ),
+                            );
+                          },
+                        ),
+                        Switch(
+                          value: doc.isVerifiedByStaff,
+                          activeColor: const Color(0xFF0D5C75),
+                          onChanged: (val) {
+                            widget.appState.toggleDocumentVerification(
+                              _currentApp.referenceNumber,
+                              doc.id,
+                              val,
+                            );
+                            setState(() {
+                              _currentApp = widget.appState
+                                  .findByReference(_currentApp.referenceNumber)!;
+                            });
+                          },
+                        ),
+                      ],
                     ),
-                    Switch(
-                      value: doc.isVerifiedByStaff,
-                      activeColor: const Color(0xFF0D5C75),
-                      onChanged: (val) {
-                        widget.appState.toggleDocumentVerification(
-                          _currentApp.referenceNumber,
-                          doc.id,
-                          val,
-                        );
-                        setState(() {
-                          _currentApp = widget.appState
-                              .findByReference(_currentApp.referenceNumber)!;
-                        });
-                      },
-                    ),
-                  ],
+                  ),
                 ),
               );
             }),

@@ -10,6 +10,8 @@ import 'requirements_guidance_screen.dart';
 import 'application_tracking_screen.dart';
 import 'notifications_screen.dart';
 import 'faq_screen.dart';
+import 'ai_faq_chat_screen.dart';
+import 'disbursement_schedule_screen.dart';
 import '../settings/settings_screen.dart';
 
 class ConstituentDashboard extends StatefulWidget {
@@ -98,6 +100,27 @@ class _ConstituentDashboardState extends State<ConstituentDashboard> {
         ],
       ),
       body: screens[_currentIndex],
+      floatingActionButton: _currentIndex == 0
+          ? FloatingActionButton.extended(
+              backgroundColor: const Color(0xFF0D5C75),
+              foregroundColor: Colors.white,
+              icon: const Icon(Icons.smart_toy_outlined),
+              label: const Text('Ask AI',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (ctx) => AiFaqChatScreen(
+                      appState: widget.appState,
+                      lang: widget.lang,
+                      theme: widget.theme,
+                    ),
+                  ),
+                );
+              },
+            )
+          : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: (idx) {
@@ -370,6 +393,49 @@ class _ConstituentDashboardState extends State<ConstituentDashboard> {
                       context,
                       MaterialPageRoute(
                         builder: (ctx) => FaqScreen(
+                          lang: widget.lang,
+                          theme: widget.theme,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _buildActionTile(
+                  icon: Icons.calendar_month_outlined,
+                  title: 'Payout Schedule',
+                  color: const Color(0xFF0369A1),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (ctx) => DisbursementScheduleScreen(
+                          lang: widget.lang,
+                          theme: widget.theme,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildActionTile(
+                  icon: Icons.smart_toy_outlined,
+                  title: 'Chat with AI Assistant',
+                  color: const Color(0xFF0D5C75),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (ctx) => AiFaqChatScreen(
+                          appState: widget.appState,
                           lang: widget.lang,
                           theme: widget.theme,
                         ),

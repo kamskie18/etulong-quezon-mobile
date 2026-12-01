@@ -34,10 +34,9 @@ class _ApplicationTrackingScreenState extends State<ApplicationTrackingScreen> {
   @override
   void initState() {
     super.initState();
+    final visible = widget.appState.visibleApplications;
     final defaultRef = widget.initialReference ??
-        (widget.appState.applications.isNotEmpty
-            ? widget.appState.applications.first.referenceNumber
-            : '');
+        (visible.isNotEmpty ? visible.first.referenceNumber : '');
     _searchController = TextEditingController(text: defaultRef);
     if (defaultRef.isNotEmpty) {
       _selectedApp = widget.appState.findByReference(defaultRef);
@@ -61,6 +60,9 @@ class _ApplicationTrackingScreenState extends State<ApplicationTrackingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final visibleApps = widget.appState.visibleApplications;
+    final primaryColor = Theme.of(context).colorScheme.primary;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.lang.t('trackStatus')),
@@ -70,12 +72,11 @@ class _ApplicationTrackingScreenState extends State<ApplicationTrackingScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Search Input Box
             Text(
               widget.lang.t('enterRefPrompt'),
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Row(
               children: [
                 Expanded(
@@ -84,7 +85,7 @@ class _ApplicationTrackingScreenState extends State<ApplicationTrackingScreen> {
                     textCapitalization: TextCapitalization.characters,
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.search),
-                      hintText: 'e.g. TQ-2026-0812',
+                      hintText: 'TQ-2026-0812',
                       suffixIcon: _searchController.text.isNotEmpty
                           ? IconButton(
                               icon: const Icon(Icons.clear, size: 18),
@@ -104,61 +105,54 @@ class _ApplicationTrackingScreenState extends State<ApplicationTrackingScreen> {
                 const SizedBox(width: 10),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(90, 54),
+                    minimumSize: const Size(88, 54),
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                   ),
                   onPressed: _search,
-                  child: const Text('Track'),
+                  child: Text(widget.lang.t('trackButton')),
                 ),
               ],
             ),
             const SizedBox(height: 14),
 
-            // Quick Select Pill Chips
-            if (widget.appState.applications.isNotEmpty) ...[
+            if (visibleApps.isNotEmpty) ...[
               Text(
-                'Recent References in Quezon, Bukidnon:',
-                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                widget.lang.t('recentApplications'),
+                style: TextStyle(fontSize: 13, color: Colors.grey[600]),
               ),
-              const SizedBox(height: 6),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: widget.appState.applications.map((app) {
-                    final isCurrent = _selectedApp?.referenceNumber ==
-                        app.referenceNumber;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ActionChip(
-                        label: Text(
-                          app.referenceNumber,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: isCurrent
-                                ? FontWeight.bold
-                                : FontWeight.normal,
-                            color: isCurrent ? Colors.white : null,
-                          ),
-                        ),
-                        backgroundColor: isCurrent
-                            ? const Color(0xFF0D5C75)
-                            : Colors.grey.withOpacity(0.12),
-                        onPressed: () {
-                          _searchController.text = app.referenceNumber;
-                          setState(() {
-                            _selectedApp = app;
-                            _searched = true;
-                          });
-                        },
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: visibleApps.map((app) {
+                  final isCurrent =
+                      _selectedApp?.referenceNumber == app.referenceNumber;
+                  return ActionChip(
+                    label: Text(
+                      app.referenceNumber,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight:
+                            isCurrent ? FontWeight.bold : FontWeight.normal,
+                        color: isCurrent ? Colors.white : null,
                       ),
-                    );
-                  }).toList(),
-                ),
+                    ),
+                    backgroundColor: isCurrent
+                        ? primaryColor
+                        : Colors.grey.withValues(alpha: 0.12),
+                    onPressed: () {
+                      _searchController.text = app.referenceNumber;
+                      setState(() {
+                        _selectedApp = app;
+                        _searched = true;
+                      });
+                    },
+                  );
+                }).toList(),
               ),
             ],
             const SizedBox(height: 24),
 
-            // Result
             if (_selectedApp != null)
               _buildTrackingDetails(_selectedApp!)
             else if (_searched)
@@ -172,39 +166,31 @@ class _ApplicationTrackingScreenState extends State<ApplicationTrackingScreen> {
   }
 
   Widget _buildTrackingDetails(AssistanceApplication app) {
+    final primaryColor = Theme.of(context).colorScheme.primary;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Summary Card
         Card(
+          margin: EdgeInsets.zero,
           child: Padding(
             padding: const EdgeInsets.all(18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          app.referenceNumber,
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF0D5C75),
-                          ),
-                        ),
-                        Text(
-                          app.assistanceType.title(widget.lang.langCode),
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.grey[700],
-                          ),
-                        ),
-                      ],
+                    Text(
+                      app.referenceNumber,
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: primaryColor,
+                      ),
                     ),
                     StatusBadge(
                       status: app.status,
@@ -213,44 +199,39 @@ class _ApplicationTrackingScreenState extends State<ApplicationTrackingScreen> {
                     ),
                   ],
                 ),
-                const Divider(height: 24),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildDetailItem(
-                        icon: Icons.person_outline,
-                        label: 'Applicant',
-                        value: app.applicantName,
-                      ),
-                    ),
-                    Expanded(
-                      child: _buildDetailItem(
-                        icon: Icons.location_on_outlined,
-                        label: 'Barangay',
-                        value: app.barangay,
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: 6),
+                Text(
+                  app.assistanceType.title(widget.lang.langCode),
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.grey[700],
+                  ),
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildDetailItem(
-                        icon: Icons.calendar_today_outlined,
-                        label: 'Submitted Date',
-                        value:
-                            '${app.dateSubmitted.month}/${app.dateSubmitted.day}/${app.dateSubmitted.year}',
-                      ),
-                    ),
-                    Expanded(
-                      child: _buildDetailItem(
-                        icon: Icons.payments_outlined,
-                        label: 'Grant Amount',
-                        value: '₱${app.requestedAmount.toStringAsFixed(0)}',
-                      ),
-                    ),
-                  ],
+                const Divider(height: 24),
+                _buildDetailRow(
+                  icon: Icons.person_outline,
+                  label: 'Applicant',
+                  value: app.applicantName,
+                ),
+                const SizedBox(height: 10),
+                _buildDetailRow(
+                  icon: Icons.location_on_outlined,
+                  label: 'Barangay',
+                  value: app.barangay,
+                ),
+                const SizedBox(height: 10),
+                _buildDetailRow(
+                  icon: Icons.calendar_today_outlined,
+                  label: 'Submitted',
+                  value:
+                      '${app.dateSubmitted.month}/${app.dateSubmitted.day}/${app.dateSubmitted.year}',
+                ),
+                const SizedBox(height: 10),
+                _buildDetailRow(
+                  icon: Icons.payments_outlined,
+                  label: 'Amount',
+                  value: '₱${app.requestedAmount.toStringAsFixed(0)}',
                 ),
               ],
             ),
@@ -258,21 +239,13 @@ class _ApplicationTrackingScreenState extends State<ApplicationTrackingScreen> {
         ),
         const SizedBox(height: 14),
 
-        // Digital Claim Stub Button
         OutlinedButton.icon(
-          icon: const Icon(Icons.receipt_long, color: Color(0xFF0D5C75)),
-          label: const Text(
-            'View Official Claim Stub / Acknowledgement Slip',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-          ),
-          style: OutlinedButton.styleFrom(
-            side: const BorderSide(color: Color(0xFF0D5C75), width: 1.5),
-            backgroundColor: const Color(0xFF0D5C75).withOpacity(0.04),
-          ),
+          icon: const Icon(Icons.receipt_long_outlined),
+          label: const Text('View Official Claim Stub'),
           onPressed: () {
             showDialog(
               context: context,
-              builder: (ctx) => ClaimStubDialog(
+              builder: (_) => ClaimStubDialog(
                 app: app,
                 langCode: widget.lang.langCode,
               ),
@@ -281,93 +254,73 @@ class _ApplicationTrackingScreenState extends State<ApplicationTrackingScreen> {
         ),
         const SizedBox(height: 24),
 
-        // Timeline Section (Matches Presentation Slide 1 & 4)
         Text(
-          'Application Status Timeline (Pagsubaybay):',
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          widget.lang.t('applicationOverview'),
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 4),
-        Text(
-          'Official checkpoints recorded by Office of Barangay Affairs staff.',
-          style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-        ),
-        const SizedBox(height: 16),
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardTheme.color,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.grey.withOpacity(0.2)),
-          ),
-          child: TimelineWidget(
-            currentStatus: app.status,
-            langCode: widget.lang.langCode,
+        const SizedBox(height: 12),
+        Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: TimelineWidget(
+              currentStatus: app.status,
+              langCode: widget.lang.langCode,
+            ),
           ),
         ),
         const SizedBox(height: 24),
 
-        // Checkpoint Audit Log Trail
-        Text(
-          'Official Checkpoint History (Talaan):',
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        const Text(
+          'Checkpoint History',
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
         ...app.checkpointLogs.reversed.map((log) {
-          return Container(
+          return Card(
             margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Theme.of(context).cardTheme.color,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.grey.withOpacity(0.2)),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(Icons.history_toggle_off,
-                    size: 20, color: Color(0xFF0D5C75)),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            log.statusName,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                            ),
+                      Expanded(
+                        child: Text(
+                          log.statusName,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
                           ),
-                          Text(
-                            '${log.timestamp.month}/${log.timestamp.day} ${log.timestamp.hour}:${log.timestamp.minute.toString().padLeft(2, '0')}',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: Colors.grey[500],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'By: ${log.recordedBy} (${log.office})',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: const Color(0xFF0D5C75),
-                          fontWeight: FontWeight.w500,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(width: 8),
                       Text(
-                        log.note,
-                        style: TextStyle(fontSize: 12, color: Colors.grey[700]),
+                        '${log.timestamp.month}/${log.timestamp.day} ${log.timestamp.hour}:${log.timestamp.minute.toString().padLeft(2, '0')}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey[500],
+                        ),
                       ),
                     ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: 4),
+                  Text(
+                    '${log.recordedBy} (${log.office})',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: primaryColor,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    log.note,
+                    style: TextStyle(fontSize: 13, color: Colors.grey[700]),
+                  ),
+                ],
+              ),
             ),
           );
         }),
@@ -375,7 +328,7 @@ class _ApplicationTrackingScreenState extends State<ApplicationTrackingScreen> {
     );
   }
 
-  Widget _buildDetailItem({
+  Widget _buildDetailRow({
     required IconData icon,
     required String label,
     required String value,
@@ -383,22 +336,15 @@ class _ApplicationTrackingScreenState extends State<ApplicationTrackingScreen> {
     return Row(
       children: [
         Icon(icon, size: 18, color: Colors.grey[600]),
-        const SizedBox(width: 8),
+        const SizedBox(width: 10),
+        Text(
+          '$label: ',
+          style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+        ),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: TextStyle(fontSize: 11, color: Colors.grey[500]),
-              ),
-              Text(
-                value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-              ),
-            ],
+          child: Text(
+            value,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           ),
         ),
       ],
@@ -411,17 +357,11 @@ class _ApplicationTrackingScreenState extends State<ApplicationTrackingScreen> {
         padding: const EdgeInsets.symmetric(vertical: 40),
         child: Column(
           children: [
-            Icon(Icons.search_off, size: 60, color: Colors.grey[400]),
+            Icon(Icons.search_off_rounded, size: 56, color: Colors.grey[400]),
             const SizedBox(height: 12),
-            const Text(
-              'Walay Nakit-an nga Aplikasyon',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 6),
             Text(
-              'Palihug susiha kon sakto ang Reference Number (Pananglitan: TQ-2026-0812).',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+              widget.lang.t('noApplicationsFound'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
           ],
         ),
@@ -432,16 +372,11 @@ class _ApplicationTrackingScreenState extends State<ApplicationTrackingScreen> {
   Widget _buildPlaceholder() {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 50),
-        child: Column(
-          children: [
-            Icon(Icons.track_changes, size: 60, color: Colors.grey[300]),
-            const SizedBox(height: 12),
-            Text(
-              'Isulod ang imong Reference Number sa taas.',
-              style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-            ),
-          ],
+        padding: const EdgeInsets.symmetric(vertical: 48),
+        child: Text(
+          widget.lang.t('enterRefPrompt'),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 14, color: Colors.grey[600]),
         ),
       ),
     );

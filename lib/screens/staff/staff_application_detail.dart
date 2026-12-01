@@ -5,7 +5,6 @@ import '../../providers/language_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../widgets/status_badge.dart';
 import '../../widgets/document_preview_dialog.dart';
-import 'ocr_scanner_skeleton.dart';
 
 class StaffApplicationDetail extends StatefulWidget {
   final AssistanceApplication app;
@@ -48,27 +47,23 @@ class _StaffApplicationDetailState extends State<StaffApplicationDetail> {
             return AlertDialog(
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20)),
-              title: const Text('Update Status Checkpoint'),
+              title: Text(widget.lang.t('updateStatus')),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Select new official stage for ${_currentApp.referenceNumber}:',
+                      '${_currentApp.referenceNumber} — ${_currentApp.applicantName}',
                       style: TextStyle(fontSize: 13, color: Colors.grey[600]),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
                     ...ApplicationStatus.values.map((status) {
                       return RadioListTile<ApplicationStatus>(
                         dense: true,
                         title: Text(
-                          status.label('en'),
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        subtitle: Text(
                           status.label(widget.lang.langCode),
-                          style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+                          style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         value: status,
                         groupValue: selectedStatus,
@@ -79,36 +74,19 @@ class _StaffApplicationDetailState extends State<StaffApplicationDetail> {
                         },
                       );
                     }),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
                     const Text(
-                      'Checkpoint Staff Note:',
+                      'Checkpoint Note:',
                       style:
-                          TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                          TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 6),
                     TextField(
                       controller: noteController,
                       maxLines: 2,
                       decoration: const InputDecoration(
-                        hintText: 'Enter reason or remarks...',
+                        hintText: 'Enter remarks...',
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: const [
-                        Icon(Icons.sms_outlined, size: 16, color: Colors.green),
-                        SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            'Will automatically trigger SMS notification to applicant.',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: Colors.green,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ],
                     ),
                   ],
                 ),
@@ -122,29 +100,31 @@ class _StaffApplicationDetailState extends State<StaffApplicationDetail> {
                   style: ElevatedButton.styleFrom(
                     minimumSize: const Size(120, 44),
                   ),
-                  onPressed: () {
-                    widget.appState.updateApplicationStatus(
+                  onPressed: () async {
+                    await widget.appState.updateApplicationStatus(
                       refNumber: _currentApp.referenceNumber,
                       newStatus: selectedStatus,
                       staffName: widget.appState.currentUserName,
                       office: 'Office of Barangay Affairs',
                       note: noteController.text.trim(),
                     );
+                    if (!context.mounted) return;
                     Navigator.pop(ctx);
                     setState(() {
                       _currentApp = widget.appState
-                          .findByReference(_currentApp.referenceNumber)!;
+                              .findByReference(_currentApp.referenceNumber) ??
+                          _currentApp;
                     });
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
-                          'Status updated to "${selectedStatus.label('en')}". SMS triggered!',
+                          'Status updated to "${selectedStatus.label(widget.lang.langCode)}".',
                         ),
                         backgroundColor: const Color(0xFF0D5C75),
                       ),
                     );
                   },
-                  child: const Text('Save Checkpoint'),
+                  child: const Text('Save'),
                 ),
               ],
             );
@@ -158,22 +138,25 @@ class _StaffApplicationDetailState extends State<StaffApplicationDetail> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Review: ${_currentApp.referenceNumber}'),
+        title: Text(_currentApp.referenceNumber),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Status and Summary Card
             Card(
+              margin: EdgeInsets.zero,
               child: Padding(
                 padding: const EdgeInsets.all(18),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
                           _currentApp.referenceNumber,
@@ -190,61 +173,40 @@ class _StaffApplicationDetailState extends State<StaffApplicationDetail> {
                       ],
                     ),
                     const Divider(height: 20),
-                    _buildRow('Applicant Name', _currentApp.applicantName),
-                    const SizedBox(height: 6),
-                    _buildRow('Mobile Number', _currentApp.mobileNumber),
-                    const SizedBox(height: 6),
-                    _buildRow('Barangay', 'Brgy. ${_currentApp.barangay}, Quezon'),
-                    const SizedBox(height: 6),
+                    _buildRow('Applicant', _currentApp.applicantName),
+                    const SizedBox(height: 8),
+                    _buildRow('Mobile', _currentApp.mobileNumber),
+                    const SizedBox(height: 8),
+                    _buildRow('Barangay', _currentApp.barangay),
+                    const SizedBox(height: 8),
                     _buildRow(
-                      'Assistance Type',
-                      _currentApp.assistanceType.title('en'),
+                      'Category',
+                      _currentApp.assistanceType.title(widget.lang.langCode),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     _buildRow(
-                      'Requested Amount',
+                      'Amount',
                       '₱${_currentApp.requestedAmount.toStringAsFixed(0)}',
                     ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 22),
 
-            // Document Completeness Checking Section (The Primary Feature in Thesis Paper)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Document-Completeness Checklist',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-                TextButton.icon(
-                  icon: const Icon(Icons.document_scanner, size: 16),
-                  label: const Text('OCR Skeleton'),
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => OcrScannerSkeleton(
-                          lang: widget.lang,
-                          theme: widget.theme,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
             Text(
-              'Staff Confirmation: Verify submitted documents against office requirements before approval.',
-              style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+              widget.lang.t('confirmDocuments'),
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Tap a document to inspect or toggle verification.',
+              style: TextStyle(fontSize: 13, color: Colors.grey[600]),
             ),
             const SizedBox(height: 12),
 
-            // Completeness Banner
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: _currentApp.isCompletenessConfirmed
                     ? const Color(0xFFDCFCE7)
@@ -270,10 +232,10 @@ class _StaffApplicationDetailState extends State<StaffApplicationDetail> {
                   Expanded(
                     child: Text(
                       _currentApp.isCompletenessConfirmed
-                          ? 'All required documents verified complete by staff! Ready for next checkpoint.'
-                          : '${_currentApp.verifiedDocumentCount} of ${_currentApp.totalRequiredDocumentCount} documents confirmed. Verification required.',
+                          ? 'All required documents verified complete.'
+                          : '${_currentApp.verifiedDocumentCount} of ${_currentApp.totalRequiredDocumentCount} documents verified.',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: _currentApp.isCompletenessConfirmed
                             ? const Color(0xFF15803D)
@@ -286,51 +248,44 @@ class _StaffApplicationDetailState extends State<StaffApplicationDetail> {
             ),
             const SizedBox(height: 14),
 
-            // Document slots with switches
             ..._currentApp.documents.map((doc) {
-              return Container(
+              return Card(
                 margin: const EdgeInsets.only(bottom: 10),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardTheme.color,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: doc.isVerifiedByStaff
-                        ? Colors.green.withOpacity(0.4)
-                        : Colors.grey.withOpacity(0.2),
-                    width: doc.isVerifiedByStaff ? 1.5 : 1,
-                  ),
-                ),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(16),
                   onTap: () {
                     showDialog(
                       context: context,
                       builder: (ctx) => DocumentPreviewDialog(
                         document: doc,
                         app: _currentApp,
-                        onSave: (isVerified, remarks) {
-                          widget.appState.toggleDocumentVerification(
+                        onSave: (isVerified, remarks) async {
+                          await widget.appState.toggleDocumentVerification(
                             _currentApp.referenceNumber,
                             doc.id,
                             isVerified,
+                            remarks: remarks,
                           );
-                          doc.remarks = remarks;
-                          setState(() {
-                            _currentApp = widget.appState
-                                .findByReference(_currentApp.referenceNumber)!;
-                          });
+                          if (mounted) {
+                            setState(() {
+                              _currentApp = widget.appState.findByReference(
+                                      _currentApp.referenceNumber) ??
+                                  _currentApp;
+                            });
+                          }
                         },
                       ),
                     );
                   },
                   child: Padding(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 12),
                     child: Row(
                       children: [
                         Icon(
                           doc.isVerifiedByStaff
-                              ? Icons.check_box
-                              : Icons.check_box_outline_blank,
+                              ? Icons.check_circle
+                              : Icons.radio_button_unchecked,
                           color: doc.isVerifiedByStaff
                               ? Colors.green
                               : Colors.grey[400],
@@ -350,62 +305,36 @@ class _StaffApplicationDetailState extends State<StaffApplicationDetail> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                doc.isVerifiedByStaff
-                                    ? (doc.remarks?.isNotEmpty == true
-                                        ? 'Verified: ${doc.remarks}'
-                                        : 'Verified by staff (Present & legible)')
-                                    : (doc.remarks?.isNotEmpty == true
-                                        ? 'Issue: ${doc.remarks}'
-                                        : 'Tap to inspect / verify document'),
+                                doc.remarks?.isNotEmpty == true
+                                    ? doc.remarks!
+                                    : (doc.isVerifiedByStaff
+                                        ? 'Verified'
+                                        : 'Tap to inspect'),
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: 12,
                                   color: doc.isVerifiedByStaff
                                       ? Colors.green[700]
-                                      : Colors.orange[700],
+                                      : Colors.orange[800],
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        IconButton(
-                          tooltip: 'Inspect Document',
-                          icon: const Icon(Icons.visibility_outlined,
-                              size: 20, color: Color(0xFF0D5C75)),
-                          onPressed: () {
-                            showDialog(
-                              context: context,
-                              builder: (ctx) => DocumentPreviewDialog(
-                                document: doc,
-                                app: _currentApp,
-                                onSave: (isVerified, remarks) {
-                                  widget.appState.toggleDocumentVerification(
-                                    _currentApp.referenceNumber,
-                                    doc.id,
-                                    isVerified,
-                                  );
-                                  doc.remarks = remarks;
-                                  setState(() {
-                                    _currentApp = widget.appState.findByReference(
-                                        _currentApp.referenceNumber)!;
-                                  });
-                                },
-                              ),
-                            );
-                          },
-                        ),
                         Switch(
                           value: doc.isVerifiedByStaff,
-                          activeColor: const Color(0xFF0D5C75),
-                          onChanged: (val) {
-                            widget.appState.toggleDocumentVerification(
+                          onChanged: (val) async {
+                            await widget.appState.toggleDocumentVerification(
                               _currentApp.referenceNumber,
                               doc.id,
                               val,
                             );
-                            setState(() {
-                              _currentApp = widget.appState
-                                  .findByReference(_currentApp.referenceNumber)!;
-                            });
+                            if (mounted) {
+                              setState(() {
+                                _currentApp = widget.appState.findByReference(
+                                        _currentApp.referenceNumber) ??
+                                    _currentApp;
+                              });
+                            }
                           },
                         ),
                       ],
@@ -416,74 +345,61 @@ class _StaffApplicationDetailState extends State<StaffApplicationDetail> {
             }),
             const SizedBox(height: 20),
 
-            // Action Buttons
             ElevatedButton.icon(
-              icon: const Icon(Icons.edit_calendar),
-              label: const Text('Update Status Checkpoint & Notify Resident'),
+              icon: const Icon(Icons.edit_calendar_outlined),
+              label: Text(widget.lang.t('updateStatus')),
               onPressed: _showUpdateStatusDialog,
             ),
             const SizedBox(height: 24),
 
-            // Checkpoint Audit Trail
             const Text(
-              'Checkpoint Audit Log (History)',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              'Checkpoint Audit Log',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
             ..._currentApp.checkpointLogs.reversed.map((log) {
-              return Container(
+              return Card(
                 margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardTheme.color,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.grey.withOpacity(0.2)),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(Icons.check_circle_outline,
-                        size: 18, color: Color(0xFF0D5C75)),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                log.statusName,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
-                                ),
+                          Expanded(
+                            child: Text(
+                              log.statusName,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
                               ),
-                              Text(
-                                '${log.timestamp.month}/${log.timestamp.day} ${log.timestamp.hour}:${log.timestamp.minute.toString().padLeft(2, '0')}',
-                                style: TextStyle(
-                                    fontSize: 11, color: Colors.grey[500]),
-                              ),
-                            ],
-                          ),
-                          Text(
-                            'Recorded by: ${log.recordedBy} (${log.office})',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: const Color(0xFF0D5C75),
-                              fontWeight: FontWeight.w500,
                             ),
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(width: 8),
                           Text(
-                            log.note,
+                            '${log.timestamp.month}/${log.timestamp.day} ${log.timestamp.hour}:${log.timestamp.minute.toString().padLeft(2, '0')}',
                             style: TextStyle(
-                                fontSize: 11, color: Colors.grey[700]),
+                                fontSize: 12, color: Colors.grey[500]),
                           ),
                         ],
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 4),
+                      Text(
+                        '${log.recordedBy} (${log.office})',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF0D5C75),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        log.note,
+                        style: TextStyle(fontSize: 12, color: Colors.grey[700]),
+                      ),
+                    ],
+                  ),
                 ),
               );
             }),
@@ -495,15 +411,21 @@ class _StaffApplicationDetailState extends State<StaffApplicationDetail> {
 
   Widget _buildRow(String label, String value) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+        SizedBox(
+          width: 100,
+          child: Text(
+            label,
+            style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+          ),
         ),
-        Text(
-          value,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+          ),
         ),
       ],
     );

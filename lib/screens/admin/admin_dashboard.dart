@@ -25,6 +25,8 @@ class AdminDashboard extends StatefulWidget {
 }
 
 class _AdminDashboardState extends State<AdminDashboard> {
+  int _currentIndex = 0;
+
   @override
   void initState() {
     super.initState();
@@ -43,44 +45,35 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
   void _showBroadcastDialog() {
     final titleController = TextEditingController(
-      text: 'Municipal Assistance Disbursement Announcement',
+      text: 'Municipal Assistance Disbursement Notice',
     );
     final msgController = TextEditingController(
       text:
-          'Pahibalo sa tanang aplikante sa Brgy. Poblacion ug Libertad: Ang pag-release sa ayuda ipahigayon karong Biyernes sa Municipal Gymnasium.',
+          'Pahibalo sa tanang aplikante sa Quezon, Bukidnon: Ang pag-release sa ayuda ipahigayon karong Biyernes sa Municipal Gymnasium.',
     );
 
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: const [
-            Icon(Icons.campaign, color: Color(0xFFC0392B)),
-            SizedBox(width: 8),
-            Text('Broadcast Announcement'),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Broadcast announcement to all registered constituents in Quezon, Bukidnon:',
-              style: TextStyle(fontSize: 12),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: titleController,
-              decoration: const InputDecoration(labelText: 'Title / Subject'),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: msgController,
-              maxLines: 3,
-              decoration: const InputDecoration(labelText: 'Message Body (Cebuano/English)'),
-            ),
-          ],
+        title: const Text('Broadcast Notice'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: titleController,
+                decoration: const InputDecoration(labelText: 'Subject'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: msgController,
+                maxLines: 3,
+                decoration: const InputDecoration(labelText: 'Message'),
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -89,23 +82,23 @@ class _AdminDashboardState extends State<AdminDashboard> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFC0392B),
-              minimumSize: const Size(120, 42),
+              minimumSize: const Size(120, 44),
             ),
-            onPressed: () {
-              widget.appState.broadcastAnnouncement(
+            onPressed: () async {
+              await widget.appState.broadcastAnnouncement(
                 titleController.text.trim(),
                 msgController.text.trim(),
               );
+              if (!ctx.mounted) return;
               Navigator.pop(ctx);
+              if (!mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('Announcement successfully broadcasted!'),
-                  backgroundColor: Color(0xFFC0392B),
+                  content: Text('Announcement broadcasted to constituents.'),
                 ),
               );
             },
-            child: const Text('Broadcast Now'),
+            child: const Text('Broadcast'),
           ),
         ],
       ),
@@ -114,178 +107,176 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
   @override
   Widget build(BuildContext context) {
-    final apps = widget.appState.applications;
-    final totalCount = apps.length;
-    final underReview =
-        apps.where((a) => a.status == ApplicationStatus.underReview).length;
-    final forVerification =
-        apps.where((a) => a.status == ApplicationStatus.forVerification).length;
-    final readyForRelease =
-        apps.where((a) => a.status == ApplicationStatus.readyForRelease).length;
-    final released =
-        apps.where((a) => a.status == ApplicationStatus.released).length;
-
-    return Scaffold(
-      appBar: AppHeader(
-        title: 'Municipal Administrator Portal',
-        subtitle: 'Quezon, Bukidnon • Oversight & System Control',
+    final screens = [
+      _buildOverview(),
+      AuditLogsScreen(
         appState: widget.appState,
         lang: widget.lang,
         theme: widget.theme,
-        actions: [
-          IconButton(
-            tooltip: 'Settings / Role',
+        showAppBar: false,
+      ),
+      SettingsScreen(
+        appState: widget.appState,
+        lang: widget.lang,
+        theme: widget.theme,
+        showAppBar: false,
+      ),
+    ];
+
+    return Scaffold(
+      appBar: AppHeader(
+        title: 'Admin Console',
+        subtitle: widget.lang.t('municipalityHeader'),
+        appState: widget.appState,
+        lang: widget.lang,
+        theme: widget.theme,
+      ),
+      body: screens[_currentIndex],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _currentIndex,
+        onDestinationSelected: (idx) {
+          setState(() => _currentIndex = idx);
+        },
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.dashboard_outlined),
+            selectedIcon: const Icon(Icons.dashboard_rounded),
+            label: widget.lang.t('adminOverview'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.history_edu_outlined),
+            selectedIcon: const Icon(Icons.history_edu_rounded),
+            label: widget.lang.t('auditLogs'),
+          ),
+          NavigationDestination(
             icon: const Icon(Icons.settings_outlined),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => SettingsScreen(
-                    appState: widget.appState,
-                    lang: widget.lang,
-                    theme: widget.theme,
-                  ),
-                ),
-              );
-            },
+            selectedIcon: const Icon(Icons.settings_rounded),
+            label: widget.lang.t('settings'),
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Admin Profile Header
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF881337), Color(0xFFBE123C)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.15),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.admin_panel_settings,
-                        color: Colors.white, size: 28),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Executive Oversight Console',
-                          style: TextStyle(color: Colors.white70, fontSize: 12),
-                        ),
-                        Text(
-                          widget.appState.currentUserName,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        const Text(
-                          'Office of the Municipal Administrator & MIS',
-                          style: TextStyle(color: Colors.white70, fontSize: 11),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
+    );
+  }
 
-            // Metrics Summary Grid
-            const Text(
-              'Municipality-Wide Statistics',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+  Widget _buildOverview() {
+    final apps = widget.appState.visibleApplications;
+    final totalCount = apps.length;
+    final underReview = apps
+        .where((a) =>
+            a.status == ApplicationStatus.received ||
+            a.status == ApplicationStatus.underReview)
+        .length;
+    final forVerification =
+        apps.where((a) => a.status == ApplicationStatus.forVerification).length;
+    final completedOrReady = apps
+        .where((a) =>
+            a.status == ApplicationStatus.readyForRelease ||
+            a.status == ApplicationStatus.released)
+        .length;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Admin Identity Card
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: const Color(0xFF991B1B),
+              borderRadius: BorderRadius.circular(16),
             ),
-            const SizedBox(height: 12),
-            Row(
+            child: Row(
               children: [
-                Expanded(
-                  child: _buildMetricTile(
-                    'Total Applications',
-                    '$totalCount',
-                    Icons.folder_shared_outlined,
-                    const Color(0xFF0D5C75),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.16),
+                    shape: BoxShape.circle,
                   ),
+                  child: const Icon(Icons.admin_panel_settings_outlined,
+                      color: Colors.white, size: 28),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 14),
                 Expanded(
-                  child: _buildMetricTile(
-                    'Under Review',
-                    '$underReview',
-                    Icons.find_in_page_outlined,
-                    const Color(0xFFE67E22),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Municipal Administrator & MIS',
+                        style: TextStyle(color: Colors.white70, fontSize: 12),
+                      ),
+                      Text(
+                        widget.appState.currentUserName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildMetricTile(
-                    'For Verification',
-                    '$forVerification',
-                    Icons.verified_user_outlined,
-                    const Color(0xFF0284C7),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildMetricTile(
-                    'Ready / Released',
-                    '${readyForRelease + released}',
-                    Icons.task_alt,
-                    const Color(0xFF16A34A),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
+          ),
+          const SizedBox(height: 22),
 
-            // Research Usability Evaluation (SUS) Section per Chapter 3.10
-            Container(
+          const Text(
+            'Municipality-Wide Overview',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 12),
+          _buildStackedMetric(
+            'Total Applications',
+            totalCount,
+            Icons.folder_shared_outlined,
+            const Color(0xFF0D5C75),
+          ),
+          const SizedBox(height: 10),
+          _buildStackedMetric(
+            widget.lang.t('underReview'),
+            underReview,
+            Icons.find_in_page_outlined,
+            const Color(0xFFD97706),
+          ),
+          const SizedBox(height: 10),
+          _buildStackedMetric(
+            widget.lang.t('forVerification'),
+            forVerification,
+            Icons.verified_user_outlined,
+            const Color(0xFF0284C7),
+          ),
+          const SizedBox(height: 10),
+          _buildStackedMetric(
+            'Ready / Released',
+            completedOrReady,
+            Icons.task_alt_rounded,
+            const Color(0xFF15803D),
+          ),
+          const SizedBox(height: 24),
+
+          // SUS Usability Evaluation Summary Card (Overflow-safe)
+          Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Theme.of(context).cardTheme.color,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFF0D5C75).withOpacity(0.3)),
-              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Row(
-                        children: const [
-                          Icon(Icons.query_stats, color: Color(0xFF0D5C75)),
-                          SizedBox(width: 8),
-                          Text(
-                            'Thesis Evaluation (SUS Usability)',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF0D5C75),
-                            ),
-                          ),
-                        ],
+                      const Text(
+                        'SUS Usability Evaluation',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -314,21 +305,26 @@ class _AdminDashboardState extends State<AdminDashboard> {
                           children: [
                             Text(
                               '${widget.appState.averageSusScore.toStringAsFixed(1)} / 100',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 26,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF0D5C75),
+                                color: Theme.of(context).colorScheme.primary,
                               ),
                             ),
                             Text(
-                              'Average System Usability Scale Score (${widget.appState.susSubmissions.length} respondents)',
+                              '${widget.appState.susSubmissions.length} respondents',
                               style: TextStyle(
-                                  fontSize: 11, color: Colors.grey[600]),
+                                fontSize: 12,
+                                color: Colors.grey[600],
+                              ),
                             ),
                           ],
                         ),
                       ),
                       OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(120, 44),
+                        ),
                         onPressed: () {
                           Navigator.push(
                             context,
@@ -341,153 +337,112 @@ class _AdminDashboardState extends State<AdminDashboard> {
                             ),
                           );
                         },
-                        child: const Text('Take / Test SUS',
-                            style: TextStyle(fontSize: 12)),
+                        child: const Text('Take SUS Test'),
                       ),
                     ],
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 24),
+          ),
+          const SizedBox(height: 20),
 
-            // Admin Action Buttons
-            const Text(
-              'Administrative Tools & Audits',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.history_edu, color: Color(0xFF0D5C75)),
-                title: const Text('View Checkpoint Audit Trail (Logs)'),
-                subtitle: const Text(
-                  'Review timestamps, staff entries, and verified stages per RA 10173.',
-                  style: TextStyle(fontSize: 11),
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => AuditLogsScreen(
-                        appState: widget.appState,
-                        lang: widget.lang,
-                        theme: widget.theme,
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 10),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.campaign_outlined,
-                    color: Color(0xFFC0392B)),
-                title: const Text('Broadcast Municipal Notice'),
-                subtitle: const Text(
-                  'Send official announcements and release schedules to constituents.',
-                  style: TextStyle(fontSize: 11),
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: _showBroadcastDialog,
-              ),
-            ),
-            const SizedBox(height: 24),
+          ElevatedButton.icon(
+            icon: const Icon(Icons.campaign_outlined),
+            label: const Text('Broadcast Municipal Notice'),
+            onPressed: _showBroadcastDialog,
+          ),
+          const SizedBox(height: 24),
 
-            // Barangay Distribution Overview
-            const Text(
-              'Quezon, Bukidnon Barangay Intake Overview',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 10),
-            ...['Poblacion', 'Libertad', 'Butong', 'Salawagan'].map((brgy) {
-              final count = apps.where((a) => a.barangay == brgy).length;
-              return Container(
-                margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardTheme.color,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.grey.withOpacity(0.2)),
-                ),
+          const Text(
+            'Barangay Distribution',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 10),
+          ...[
+            'Poblacion (Kiokong)',
+            'Libertad',
+            'Butong',
+            'Salawagan',
+          ].map((brgy) {
+            final count = apps.where((a) => a.barangay == brgy).length;
+            return Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.location_on_outlined,
-                            size: 18, color: Color(0xFF0D5C75)),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Barangay $brgy',
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      ],
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0D5C75).withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
+                    const Icon(Icons.location_on_outlined,
+                        size: 20, color: Color(0xFF0D5C75)),
+                    const SizedBox(width: 10),
+                    Expanded(
                       child: Text(
-                        '$count applications',
+                        'Barangay $brgy',
                         style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF0D5C75),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
                         ),
+                      ),
+                    ),
+                    Text(
+                      '$count',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF0D5C75),
                       ),
                     ),
                   ],
                 ),
-              );
-            }),
-          ],
-        ),
+              ),
+            );
+          }),
+        ],
       ),
     );
   }
 
-  Widget _buildMetricTile(
+  Widget _buildStackedMetric(
     String title,
-    String value,
+    int count,
     IconData icon,
     Color color,
   ) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardTheme.color,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.withOpacity(0.2)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Icon(icon, color: color, size: 24),
-              Text(
-                value,
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: color,
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: color, size: 22),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            title,
-            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-          ),
-        ],
+            ),
+            Text(
+              '$count',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

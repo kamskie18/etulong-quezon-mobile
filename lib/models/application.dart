@@ -1,3 +1,37 @@
+const List<String> quezonBukidnonBarangays = [
+  'Poblacion (Kiokong)',
+  'Butong',
+  'C-Handumanan',
+  'Cawayan',
+  'Cebole',
+  'Delapa',
+  'Dumalama',
+  'Kiburiao',
+  'Kipaypayon',
+  'Libertad',
+  'Linabo',
+  'Lipa',
+  'Lumintao',
+  'Magsaysay',
+  'Mahayag',
+  'Manuto',
+  'Merangeran',
+  'Mibantang',
+  'Minongan',
+  'Minsalirac',
+  'Minsamongan',
+  'Paitan',
+  'Palacapao',
+  'Pinilayan',
+  'Puntian',
+  'Salawagan',
+  'San Isidro',
+  'San Jose',
+  'San Roque',
+  'Santa Cruz',
+  'Santa Filomena',
+];
+
 enum ApplicationStatus {
   received,
   underReview,
@@ -39,33 +73,33 @@ extension ApplicationStatusExtension on ApplicationStatus {
 
   String label(String langCode) {
     switch (langCode) {
-      case 'ceb': // Cebuano / Binisaya
+      case 'ceb':
         switch (this) {
           case ApplicationStatus.received:
-            return 'Nadawat';
+            return 'Nadawat na';
           case ApplicationStatus.underReview:
-            return 'Gisusi';
+            return 'Ginasusi ang Dokumento';
           case ApplicationStatus.forVerification:
-            return 'Gipamatud-an';
+            return 'Gipamatud-an sa Opisina';
           case ApplicationStatus.readyForRelease:
-            return 'Andam Na Ipagawas';
+            return 'Andam na Ipagawas';
           case ApplicationStatus.released:
-            return 'Nahatag Na';
+            return 'Nahatag na';
         }
-      case 'fil': // Filipino / Tagalog
+      case 'fil':
         switch (this) {
           case ApplicationStatus.received:
-            return 'Natanggap';
+            return 'Natanggap na';
           case ApplicationStatus.underReview:
-            return 'Sinusuri';
+            return 'Sinusuri ang Dokumento';
           case ApplicationStatus.forVerification:
-            return 'Pinatutunayan';
+            return 'Pinatutunayan ng Opisina';
           case ApplicationStatus.readyForRelease:
-            return 'Handa Nang I-release';
+            return 'Handa nang I-release';
           case ApplicationStatus.released:
-            return 'Na-release Na';
+            return 'Naibigay na';
         }
-      case 'en': // English
+      case 'en':
       default:
         switch (this) {
           case ApplicationStatus.received:
@@ -87,42 +121,42 @@ extension ApplicationStatusExtension on ApplicationStatus {
       case 'ceb':
         switch (this) {
           case ApplicationStatus.received:
-            return 'Ang aplikasyon nadawat na sa Office of Barangay Affairs.';
+            return 'Nadawat na ang imong aplikasyon sa Office of Barangay Affairs.';
           case ApplicationStatus.underReview:
-            return 'Ang mga dokumento ginasusi sa mga kawani kon kompleto.';
+            return 'Ginasusi sa mga kawani kon kompleto ang imong mga papeles.';
           case ApplicationStatus.forVerification:
-            return 'Ginapamatud-an ang mga papeles sa MSWDO ug Mayor\'s Office.';
+            return 'Ginapamatud-an ang rekord sa MSWDO ug Municipal Hall.';
           case ApplicationStatus.readyForRelease:
-            return 'Andam na ang ayuda! Mahimong moadto sa munisipyo para sa pagkuha.';
+            return 'Andam na ang imong ayuda. Mahimo ka nang moadto sa munisipyo dala ang imong ID.';
           case ApplicationStatus.released:
-            return 'Ang cash assistance malampusong nahatag na sa benepisyaryo.';
+            return 'Malampusong nahatag na ang ayuda kanimo.';
         }
       case 'fil':
         switch (this) {
           case ApplicationStatus.received:
-            return 'Natanggap na ang aplikasyon sa Office of Barangay Affairs.';
+            return 'Natanggap na ang iyong aplikasyon sa Office of Barangay Affairs.';
           case ApplicationStatus.underReview:
-            return 'Kasalukuyang sinusuri ng kawani ang mga isinumiteng dokumento.';
+            return 'Sinusuri ng kawani kung kumpleto ang iyong mga dokumento.';
           case ApplicationStatus.forVerification:
-            return 'Kasalukuyang pinatutunayan sa MSWDO at Tanggapan ng Alkalde.';
+            return 'Pinatutunayan ang talaan sa MSWDO at Municipal Hall.';
           case ApplicationStatus.readyForRelease:
-            return 'Handa nang i-release ang tulong pinansyal sa munisipyo.';
+            return 'Handa na ang iyong ayuda. Maaari ka nang magpunta sa munisipyo dala ang iyong ID.';
           case ApplicationStatus.released:
-            return 'Matagumpay nang naibigay ang ayuda sa benepisyaryo.';
+            return 'Matagumpay nang naibigay ang iyong tulong pinansyal.';
         }
       case 'en':
       default:
         switch (this) {
           case ApplicationStatus.received:
-            return 'Application officially received by Office of Barangay Affairs.';
+            return 'Application officially received by the Office of Barangay Affairs.';
           case ApplicationStatus.underReview:
-            return 'Submitted documents are undergoing completeness check by staff.';
+            return 'Submitted documents are being checked for completeness by staff.';
           case ApplicationStatus.forVerification:
-            return 'Application is being verified with MSWDO and administrative records.';
+            return 'Application is undergoing verification with MSWDO and municipal records.';
           case ApplicationStatus.readyForRelease:
-            return 'Assistance grant is ready for disbursement at the municipal office.';
+            return 'Your assistance grant is ready for claiming at the municipal hall.';
           case ApplicationStatus.released:
-            return 'Cash assistance successfully disbursed to the beneficiary.';
+            return 'Cash assistance has been released to the beneficiary.';
         }
     }
   }
@@ -142,20 +176,20 @@ extension AssistanceTypeExtension on AssistanceType {
       case 'ceb':
         switch (this) {
           case AssistanceType.cashAssistance:
-            return 'Tabang Pinansyal (General Cash)';
+            return 'Pinansyal nga Tabang';
           case AssistanceType.medicalAssistance:
             return 'Tabang Medikal';
           case AssistanceType.educationalAssistance:
-            return 'Tabang Pang-Edukasyon';
+            return 'Tabang sa Edukasyon';
           case AssistanceType.burialAssistance:
-            return 'Tabang sa Lubong (Burial)';
+            return 'Tabang sa Lubong';
           case AssistanceType.otherAssistance:
-            return 'Ubang Klase sa Ayuda';
+            return 'Ubang Emerhensiya nga Tabang';
         }
       case 'fil':
         switch (this) {
           case AssistanceType.cashAssistance:
-            return 'Tulong Pinansyal (General Cash)';
+            return 'Tulong Pinansyal';
           case AssistanceType.medicalAssistance:
             return 'Tulong Medikal';
           case AssistanceType.educationalAssistance:
@@ -187,42 +221,42 @@ extension AssistanceTypeExtension on AssistanceType {
       case 'ceb':
         switch (this) {
           case AssistanceType.cashAssistance:
-            return 'Pinansyal nga suporta alang sa inadlaw-adlaw nga panginahanglan';
+            return 'Suporta para sa inadlaw-adlaw ug dinalian nga panginahanglan';
           case AssistanceType.medicalAssistance:
-            return 'Suporta alang sa reseta, tambal, ug bayrunon sa ospital';
+            return 'Tabang sa tambal, reseta, ug bayrunon sa ospital';
           case AssistanceType.educationalAssistance:
-            return 'Tabang alang sa matrikula, gamit sa eskwela, ug tuition';
+            return 'Suporta sa matrikula, gamit sa eskwela, ug pagtuon';
           case AssistanceType.burialAssistance:
-            return 'Suporta alang sa kontrata sa punerarya ug sertipiko sa kamatayon';
+            return 'Tabang sa gastos sa punerarya ug paglubong';
           case AssistanceType.otherAssistance:
-            return 'Dinalian nga suporta sa pagbiyahe o emerhensiya';
+            return 'Tabang sa pagbiyahe o dinalian nga krisis';
         }
       case 'fil':
         switch (this) {
           case AssistanceType.cashAssistance:
-            return 'Pinansyal na suporta para sa pang-araw-araw na pangangailangan';
+            return 'Suporta para sa pang-araw-araw at agarang pangangailangan';
           case AssistanceType.medicalAssistance:
-            return 'Suporta para sa reseta, gamot, at bayarin sa ospital';
+            return 'Tulong para sa gamot, reseta, at bayarin sa ospital';
           case AssistanceType.educationalAssistance:
-            return 'Tulong para sa matrikula at kagamitan sa paaralan';
+            return 'Suporta para sa matrikula at gamit sa paaralan';
           case AssistanceType.burialAssistance:
-            return 'Tulong para sa bayarin sa punerarya at gastusin';
+            return 'Tulong para sa gastos sa punerarya at pagpapalibing';
           case AssistanceType.otherAssistance:
-            return 'Agarang suporta para sa transportasyon o kalamidad';
+            return 'Suporta para sa transportasyon o agarang krisis';
         }
       case 'en':
       default:
         switch (this) {
           case AssistanceType.cashAssistance:
-            return 'Financial support for emergency expenses and living needs';
+            return 'Financial support for urgent daily and crisis needs';
           case AssistanceType.medicalAssistance:
-            return 'Support for doctor prescriptions, medicines, and hospital bill';
+            return 'Support for prescriptions, medicines, and hospital bills';
           case AssistanceType.educationalAssistance:
             return 'Aid for tuition fees, school supplies, and student needs';
           case AssistanceType.burialAssistance:
-            return 'Financial grant for funeral contracts and burial costs';
+            return 'Financial support for funeral contracts and burial costs';
           case AssistanceType.otherAssistance:
-            return 'Emergency transportation or calamity crisis assistance';
+            return 'Emergency transportation or crisis assistance';
         }
     }
   }
@@ -233,7 +267,7 @@ extension AssistanceTypeExtension on AssistanceType {
         return [
           'Certificate of Indigency (Barangay)',
           'Doctor\'s Prescription / Reseta',
-          'Hospital Billing / Medical Certificate',
+          'Hospital Billing or Medical Certificate',
           'Community Tax Certificate (Cedula)',
           'Valid Government-issued ID',
         ];
@@ -248,7 +282,7 @@ extension AssistanceTypeExtension on AssistanceType {
       case AssistanceType.educationalAssistance:
         return [
           'Certificate of Indigency (Barangay)',
-          'Certificate of Registration / Enrollment Assessment',
+          'Certificate of Registration / Enrollment Form',
           'Valid Student or Guardian ID',
           'Community Tax Certificate (Cedula)',
         ];
@@ -259,7 +293,7 @@ extension AssistanceTypeExtension on AssistanceType {
           'Barangay Referral Letter',
           'Community Tax Certificate (Cedula)',
           'Valid Government-issued ID',
-          'Proof of Income / Declaration (if applicable)',
+          'Proof of Income (if applicable)',
         ];
     }
   }

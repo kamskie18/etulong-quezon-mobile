@@ -57,7 +57,6 @@ class _ETulongQuezonAppState extends State<ETulongQuezonApp> {
       theme: ThemeProvider.lightTheme,
       darkTheme: ThemeProvider.darkTheme,
       builder: (context, child) {
-        // Apply Senior Citizen / High Legibility font scaling dynamically
         return MediaQuery(
           data: MediaQuery.of(context).copyWith(
             textScaler: TextScaler.linear(_themeProvider.textScaleFactor),
@@ -66,6 +65,7 @@ class _ETulongQuezonAppState extends State<ETulongQuezonApp> {
         );
       },
       home: WelcomeScreen(
+        appState: _appState,
         lang: _langProvider,
         theme: _themeProvider,
       ),

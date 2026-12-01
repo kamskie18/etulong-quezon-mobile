@@ -24,7 +24,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
   });
 
   @override
-  Size get preferredSize => const Size.fromHeight(68);
+  Size get preferredSize => const Size.fromHeight(64);
 
   @override
   Widget build(BuildContext context) {
@@ -33,27 +33,34 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
       titleSpacing: showBack ? 0 : 16,
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Row(
             children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: -0.2,
+              Flexible(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: -0.2,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
-              _buildRoleChip(context),
+              _buildRoleChip(),
             ],
           ),
           if (subtitle != null)
             Text(
               subtitle!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 11,
-                color: Colors.white.withOpacity(0.85),
+                color: Colors.white.withValues(alpha: 0.85),
                 fontWeight: FontWeight.w400,
               ),
             ),
@@ -61,54 +68,31 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
       ),
       actions: [
         if (actions != null) ...actions!,
-        // Quick Language Switcher Dropdown
         PopupMenuButton<AppLanguage>(
-          tooltip: 'Select Language',
-          icon: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.18),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.language, size: 16, color: Colors.white),
-                const SizedBox(width: 4),
-                Text(
-                  lang.currentLanguage.shortName.substring(0, 3).toUpperCase(),
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          tooltip: lang.t('language'),
+          icon: const Icon(Icons.translate, size: 20, color: Colors.white),
           onSelected: (AppLanguage selected) {
             lang.setLanguage(selected);
           },
-          itemBuilder: (context) => [
-            const PopupMenuItem(
+          itemBuilder: (context) => const [
+            PopupMenuItem(
               value: AppLanguage.cebuano,
               child: Text('Cebuano / Binisaya'),
             ),
-            const PopupMenuItem(
+            PopupMenuItem(
               value: AppLanguage.filipino,
               child: Text('Filipino / Tagalog'),
             ),
-            const PopupMenuItem(
+            PopupMenuItem(
               value: AppLanguage.english,
               child: Text('English'),
             ),
           ],
         ),
-        // Dark/Light Mode Switch
         IconButton(
-          tooltip: theme.isDarkMode ? 'Light Mode' : 'Dark Mode',
+          tooltip: theme.isDarkMode ? lang.t('lightMode') : lang.t('darkMode'),
           icon: Icon(
-            theme.isDarkMode ? Icons.light_mode : Icons.dark_mode,
+            theme.isDarkMode ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
             size: 20,
             color: Colors.white,
           ),
@@ -121,34 +105,36 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 
-  Widget _buildRoleChip(BuildContext context) {
-    String label = '';
-    Color color = Colors.white;
+  Widget _buildRoleChip() {
+    String label;
+    Color color;
 
     switch (appState.currentRole) {
       case UserRole.constituent:
-        label = 'Resident';
+        label = lang.t('roleConstituent');
         color = const Color(0xFF6EE7B7);
         break;
       case UserRole.staff:
-        label = 'Staff';
+        label = lang.t('roleStaff');
         color = const Color(0xFFFDE047);
         break;
       case UserRole.admin:
-        label = 'Admin';
+        label = lang.t('roleAdmin');
         color = const Color(0xFFFCA5A5);
         break;
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.25),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: color, width: 1),
+        color: color.withValues(alpha: 0.2),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withValues(alpha: 0.8), width: 1),
       ),
       child: Text(
         label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           color: color,
           fontSize: 10,

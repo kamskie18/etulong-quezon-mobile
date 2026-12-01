@@ -10,7 +10,6 @@ import 'requirements_guidance_screen.dart';
 import 'application_tracking_screen.dart';
 import 'notifications_screen.dart';
 import 'faq_screen.dart';
-import 'ai_faq_chat_screen.dart';
 import 'disbursement_schedule_screen.dart';
 import '../settings/settings_screen.dart';
 
@@ -51,6 +50,9 @@ class _ConstituentDashboardState extends State<ConstituentDashboard> {
 
   @override
   Widget build(BuildContext context) {
+    final unreadCount =
+        widget.appState.notifications.where((n) => !n.isRead).length;
+
     final screens = [
       _buildHomeView(),
       _buildApplicationsListView(),
@@ -58,69 +60,26 @@ class _ConstituentDashboardState extends State<ConstituentDashboard> {
         appState: widget.appState,
         lang: widget.lang,
         theme: widget.theme,
+        showAppBar: false,
       ),
       SettingsScreen(
         appState: widget.appState,
         lang: widget.lang,
         theme: widget.theme,
+        showAppBar: false,
       ),
     ];
 
     return Scaffold(
       appBar: AppHeader(
         title: widget.lang.t('appName'),
-        subtitle: '${widget.lang.t('municipalityHeader')} • ${widget.lang.t('officeHeader')}',
+        subtitle:
+            '${widget.lang.t('municipalityHeader')} • ${widget.lang.t('officeHeader')}',
         appState: widget.appState,
         lang: widget.lang,
         theme: widget.theme,
-        actions: [
-          Stack(
-            children: [
-              IconButton(
-                icon: const Icon(Icons.notifications_outlined),
-                onPressed: () {
-                  setState(() => _currentIndex = 2);
-                },
-              ),
-              if (widget.appState.notifications.any((n) => !n.isRead))
-                Positioned(
-                  right: 8,
-                  top: 8,
-                  child: Container(
-                    width: 10,
-                    height: 10,
-                    decoration: const BoxDecoration(
-                      color: Colors.redAccent,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ],
       ),
       body: screens[_currentIndex],
-      floatingActionButton: _currentIndex == 0
-          ? FloatingActionButton.extended(
-              backgroundColor: const Color(0xFF0D5C75),
-              foregroundColor: Colors.white,
-              icon: const Icon(Icons.smart_toy_outlined),
-              label: const Text('Ask AI',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (ctx) => AiFaqChatScreen(
-                      appState: widget.appState,
-                      lang: widget.lang,
-                      theme: widget.theme,
-                    ),
-                  ),
-                );
-              },
-            )
-          : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: (idx) {
@@ -129,23 +88,27 @@ class _ConstituentDashboardState extends State<ConstituentDashboard> {
         destinations: [
           NavigationDestination(
             icon: const Icon(Icons.home_outlined),
-            selectedIcon: const Icon(Icons.home),
-            label: widget.lang.t('dashboard'),
+            selectedIcon: const Icon(Icons.home_rounded),
+            label: widget.lang.t('home'),
           ),
           NavigationDestination(
             icon: const Icon(Icons.description_outlined),
-            selectedIcon: const Icon(Icons.description),
+            selectedIcon: const Icon(Icons.description_rounded),
             label: widget.lang.t('applications'),
           ),
           NavigationDestination(
-            icon: const Icon(Icons.notifications_outlined),
-            selectedIcon: const Icon(Icons.notifications),
-            label: widget.lang.t('notifications'),
+            icon: Badge(
+              isLabelVisible: unreadCount > 0,
+              label: Text('$unreadCount'),
+              child: const Icon(Icons.notifications_outlined),
+            ),
+            selectedIcon: const Icon(Icons.notifications_rounded),
+            label: widget.lang.t('updates'),
           ),
           NavigationDestination(
             icon: const Icon(Icons.settings_outlined),
-            selectedIcon: const Icon(Icons.settings),
-            label: widget.lang.t('profile'),
+            selectedIcon: const Icon(Icons.settings_rounded),
+            label: widget.lang.t('settings'),
           ),
         ],
       ),
@@ -153,12 +116,15 @@ class _ConstituentDashboardState extends State<ConstituentDashboard> {
   }
 
   Widget _buildHomeView() {
-    final apps = widget.appState.applications;
-    final underReviewCount =
-        apps.where((a) => a.status == ApplicationStatus.underReview).length;
+    final apps = widget.appState.visibleApplications;
+    final underReviewCount = apps
+        .where((a) =>
+            a.status == ApplicationStatus.received ||
+            a.status == ApplicationStatus.underReview)
+        .length;
     final forVerificationCount =
         apps.where((a) => a.status == ApplicationStatus.forVerification).length;
-    final readyOrApprovedCount =
+    final readyCount =
         apps.where((a) => a.status == ApplicationStatus.readyForRelease).length;
     final releasedCount =
         apps.where((a) => a.status == ApplicationStatus.released).length;
@@ -168,57 +134,52 @@ class _ConstituentDashboardState extends State<ConstituentDashboard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Greeting Card (Matches Presentation Slide 3)
+          // Clean Civic Greeting Card
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF0D5C75), Color(0xFF148899)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              color: const Color(0xFF0D5C75),
               borderRadius: BorderRadius.circular(18),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF0D5C75).withOpacity(0.2),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      '${widget.lang.t('hello')},',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.white.withOpacity(0.9),
+                    Expanded(
+                      child: Text(
+                        '${widget.lang.t('hello')},',
+                        style: TextStyle(
+                          fontSize: 15,
+                          color: Colors.white.withValues(alpha: 0.9),
+                        ),
                       ),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        'Brgy. ${widget.appState.currentUserBarangay}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          'Brgy. ${widget.appState.currentUserBarangay}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
                 Text(
                   widget.appState.currentUserName,
                   style: const TextStyle(
@@ -227,267 +188,221 @@ class _ConstituentDashboardState extends State<ConstituentDashboard> {
                     color: Colors.white,
                   ),
                 ),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.info_outline, color: Colors.white, size: 20),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Office of Barangay Affairs: Assistance applications are processed per municipal validation guidelines.',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.white.withOpacity(0.95),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
               ],
             ),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 24),
 
-          // Application Overview Counter (Slide 3)
+          // Stacked Application Overview (High Readability for Ages 40+)
           Text(
             widget.lang.t('applicationOverview'),
             style: const TextStyle(
-              fontSize: 16,
+              fontSize: 17,
               fontWeight: FontWeight.bold,
             ),
           ),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _buildCounterCard(
-                  title: widget.lang.t('underReview'),
-                  count: underReviewCount,
-                  color: const Color(0xFFE67E22),
-                  icon: Icons.find_in_page_outlined,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildCounterCard(
-                  title: widget.lang.t('forVerification'),
-                  count: forVerificationCount,
-                  color: const Color(0xFF0369A1),
-                  icon: Icons.verified_user_outlined,
-                ),
-              ),
-            ],
+          _buildStackedStatCard(
+            title: widget.lang.t('underReview'),
+            subtitle: widget.lang.t('received'),
+            count: underReviewCount,
+            color: const Color(0xFFD97706),
+            icon: Icons.find_in_page_outlined,
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _buildCounterCard(
-                  title: widget.lang.t('approved'),
-                  count: readyOrApprovedCount,
-                  color: const Color(0xFF15803D),
-                  icon: Icons.check_circle_outline,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildCounterCard(
-                  title: widget.lang.t('released'),
-                  count: releasedCount,
-                  color: const Color(0xFF065F46),
-                  icon: Icons.task_alt,
-                ),
-              ),
-            ],
+          const SizedBox(height: 10),
+          _buildStackedStatCard(
+            title: widget.lang.t('forVerification'),
+            count: forVerificationCount,
+            color: const Color(0xFF0284C7),
+            icon: Icons.verified_user_outlined,
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 10),
+          _buildStackedStatCard(
+            title: widget.lang.t('readyForRelease'),
+            count: readyCount,
+            color: const Color(0xFF15803D),
+            icon: Icons.check_circle_outline_rounded,
+          ),
+          const SizedBox(height: 10),
+          _buildStackedStatCard(
+            title: widget.lang.t('released'),
+            count: releasedCount,
+            color: const Color(0xFF0F766E),
+            icon: Icons.task_alt_rounded,
+          ),
+          const SizedBox(height: 26),
 
-          // Quick Action Cards
+          // Clear Action Buttons (Stacked / Easy Tap)
           Text(
-            'Quick Actions / Pangunahing Aksyon:',
+            widget.lang.t('quickServices'),
             style: const TextStyle(
-              fontSize: 16,
+              fontSize: 17,
               fontWeight: FontWeight.bold,
             ),
           ),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _buildActionTile(
-                  icon: Icons.add_circle_outline,
-                  title: widget.lang.t('applyNow'),
-                  color: const Color(0xFF0D5C75),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (ctx) => AssistanceCategoriesScreen(
-                          appState: widget.appState,
-                          lang: widget.lang,
-                          theme: widget.theme,
-                        ),
-                      ),
-                    );
-                  },
+          _buildServiceRowButton(
+            icon: Icons.search_rounded,
+            title: widget.lang.t('trackStatus'),
+            color: const Color(0xFF0D5C75),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ApplicationTrackingScreen(
+                    appState: widget.appState,
+                    lang: widget.lang,
+                    theme: widget.theme,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildActionTile(
-                  icon: Icons.search,
-                  title: widget.lang.t('trackStatus'),
-                  color: const Color(0xFF148899),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (ctx) => ApplicationTrackingScreen(
-                          appState: widget.appState,
-                          lang: widget.lang,
-                          theme: widget.theme,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
+              );
+            },
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _buildActionTile(
-                  icon: Icons.checklist_rtl_rounded,
-                  title: widget.lang.t('requirementsTitle'),
-                  color: const Color(0xFFE67E22),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (ctx) => RequirementsGuidanceScreen(
-                          lang: widget.lang,
-                          theme: widget.theme,
-                        ),
-                      ),
-                    );
-                  },
+          const SizedBox(height: 10),
+          _buildServiceRowButton(
+            icon: Icons.add_circle_outline_rounded,
+            title: widget.lang.t('applyNow'),
+            color: const Color(0xFF15803D),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => AssistanceCategoriesScreen(
+                    appState: widget.appState,
+                    lang: widget.lang,
+                    theme: widget.theme,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildActionTile(
-                  icon: Icons.help_outline_rounded,
-                  title: widget.lang.t('faqsTitle'),
-                  color: const Color(0xFF6B21A8),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (ctx) => FaqScreen(
-                          lang: widget.lang,
-                          theme: widget.theme,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
+              );
+            },
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _buildActionTile(
-                  icon: Icons.calendar_month_outlined,
-                  title: 'Payout Schedule',
-                  color: const Color(0xFF0369A1),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (ctx) => DisbursementScheduleScreen(
-                          lang: widget.lang,
-                          theme: widget.theme,
-                        ),
-                      ),
-                    );
-                  },
+          const SizedBox(height: 10),
+          _buildServiceRowButton(
+            icon: Icons.checklist_rtl_rounded,
+            title: widget.lang.t('requirementsTitle'),
+            color: const Color(0xFFD97706),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => RequirementsGuidanceScreen(
+                    lang: widget.lang,
+                    theme: widget.theme,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildActionTile(
-                  icon: Icons.smart_toy_outlined,
-                  title: 'Chat with AI Assistant',
-                  color: const Color(0xFF0D5C75),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (ctx) => AiFaqChatScreen(
-                          appState: widget.appState,
-                          lang: widget.lang,
-                          theme: widget.theme,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
+              );
+            },
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 10),
+          _buildServiceRowButton(
+            icon: Icons.calendar_month_outlined,
+            title: widget.lang.t('payoutSchedule'),
+            color: const Color(0xFF0284C7),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => DisbursementScheduleScreen(
+                    lang: widget.lang,
+                    theme: widget.theme,
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 10),
+          _buildServiceRowButton(
+            icon: Icons.help_outline_rounded,
+            title: widget.lang.t('faqsTitle'),
+            color: const Color(0xFF6D28D9),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => FaqScreen(
+                    lang: widget.lang,
+                    theme: widget.theme,
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 26),
 
-          // Recent Applications (Slide 3)
+          // Recent Applications
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                widget.lang.t('recentApplications'),
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+              Expanded(
+                child: Text(
+                  widget.lang.t('recentApplications'),
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               TextButton(
                 onPressed: () => setState(() => _currentIndex = 1),
-                child: const Text('View All'),
+                child: Text(widget.lang.t('viewAll')),
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          ...apps.take(3).map((app) => _buildApplicationCard(app)),
+          const SizedBox(height: 8),
+          if (apps.isEmpty)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Center(child: Text(widget.lang.t('noApplicationsFound'))),
+              ),
+            )
+          else
+            ...apps.take(3).map((app) => _buildApplicationCard(app)),
         ],
       ),
     );
   }
 
   Widget _buildApplicationsListView() {
-    final apps = widget.appState.applications;
+    final apps = widget.appState.visibleApplications;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            widget.lang.t('applications'),
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Official application records logged in eTulong-Quezon.',
-            style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  widget.lang.t('applications'),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 42),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                ),
+                icon: const Icon(Icons.search, size: 18),
+                label: Text(widget.lang.t('trackButton')),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ApplicationTrackingScreen(
+                        appState: widget.appState,
+                        lang: widget.lang,
+                        theme: widget.theme,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
           ),
           const SizedBox(height: 16),
           if (apps.isEmpty)
@@ -504,91 +419,113 @@ class _ConstituentDashboardState extends State<ConstituentDashboard> {
     );
   }
 
-  Widget _buildCounterCard({
+  Widget _buildStackedStatCard({
     required String title,
+    String? subtitle,
     required int count,
     required Color color,
     required IconData icon,
   }) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardTheme.color,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.withOpacity(0.18)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.12),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: color, size: 24),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: () => setState(() => _currentIndex = 1),
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: color, size: 24),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (subtitle != null)
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey[600],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
                   '$count',
                   style: TextStyle(
-                    fontSize: 24,
+                    fontSize: 20,
                     fontWeight: FontWeight.bold,
                     color: color,
                   ),
                 ),
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey[600],
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildActionTile({
+  Widget _buildServiceRowButton({
     required IconData icon,
     required String title,
     required Color color,
     required VoidCallback onTap,
   }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
-        decoration: BoxDecoration(
-          color: color.withOpacity(0.08),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: color.withOpacity(0.2)),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, color: color, size: 28),
-            const SizedBox(height: 8),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: color,
+    return Card(
+      margin: EdgeInsets.zero,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: color, size: 24),
               ),
-            ),
-          ],
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: Colors.grey[500]),
+            ],
+          ),
         ),
       ),
     );
@@ -603,7 +540,7 @@ class _ConstituentDashboardState extends State<ConstituentDashboard> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (ctx) => ApplicationTrackingScreen(
+              builder: (_) => ApplicationTrackingScreen(
                 appState: widget.appState,
                 lang: widget.lang,
                 theme: widget.theme,
@@ -617,14 +554,17 @@ class _ConstituentDashboardState extends State<ConstituentDashboard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     app.referenceNumber,
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 15,
+                      fontSize: 16,
                     ),
                   ),
                   StatusBadge(
@@ -633,56 +573,38 @@ class _ConstituentDashboardState extends State<ConstituentDashboard> {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Text(
                 app.assistanceType.title(widget.lang.langCode),
                 style: const TextStyle(
-                  fontSize: 14,
+                  fontSize: 15,
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 6),
               Row(
                 children: [
-                  Icon(Icons.person, size: 14, color: Colors.grey[600]),
-                  const SizedBox(width: 4),
-                  Text(
-                    app.applicantName,
-                    style: TextStyle(fontSize: 12, color: Colors.grey[700]),
+                  Icon(Icons.calendar_today_outlined,
+                      size: 14, color: Colors.grey[600]),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '${app.dateSubmitted.month}/${app.dateSubmitted.day}/${app.dateSubmitted.year}',
+                      style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+                    ),
                   ),
-                  const SizedBox(width: 12),
-                  Icon(Icons.location_on, size: 14, color: Colors.grey[600]),
-                  const SizedBox(width: 4),
                   Text(
-                    'Brgy. ${app.barangay}',
-                    style: TextStyle(fontSize: 12, color: Colors.grey[700]),
+                    widget.lang.t('trackStatus'),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                   ),
-                ],
-              ),
-              const Divider(height: 18),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Submitted: ${_formatDate(app.dateSubmitted)}',
-                    style: TextStyle(fontSize: 11, color: Colors.grey[500]),
-                  ),
-                  const Row(
-                    children: [
-                      Text(
-                        'View Timeline',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF0D5C75),
-                        ),
-                      ),
-                      Icon(
-                        Icons.chevron_right,
-                        size: 16,
-                        color: Color(0xFF0D5C75),
-                      ),
-                    ],
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 18,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                 ],
               ),
@@ -691,9 +613,5 @@ class _ConstituentDashboardState extends State<ConstituentDashboard> {
         ),
       ),
     );
-  }
-
-  String _formatDate(DateTime dt) {
-    return '${dt.month}/${dt.day}/${dt.year}';
   }
 }

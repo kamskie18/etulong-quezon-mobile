@@ -8,7 +8,7 @@ class ThemeProvider extends ChangeNotifier {
   bool get isDarkMode => _themeMode == ThemeMode.dark;
   bool get isSeniorMode => _isSeniorMode;
 
-  double get textScaleFactor => _isSeniorMode ? 1.25 : 1.0;
+  double get textScaleFactor => _isSeniorMode ? 1.20 : 1.0;
 
   void toggleTheme(bool dark) {
     _themeMode = dark ? ThemeMode.dark : ThemeMode.light;
@@ -23,7 +23,7 @@ class ThemeProvider extends ChangeNotifier {
   static ThemeData get lightTheme {
     const primaryColor = Color(0xFF0D5C75);
     const secondaryColor = Color(0xFF148899);
-    const accentColor = Color(0xFFE67E22);
+    const accentColor = Color(0xFFD97706);
 
     return ThemeData(
       useMaterial3: true,
@@ -35,8 +35,9 @@ class ThemeProvider extends ChangeNotifier {
         surface: Colors.white,
         onPrimary: Colors.white,
         onSecondary: Colors.white,
+        onSurface: Color(0xFF1E293B),
       ),
-      scaffoldBackgroundColor: const Color(0xFFF8FAFC),
+      scaffoldBackgroundColor: const Color(0xFFF5F7FA),
       appBarTheme: const AppBarTheme(
         backgroundColor: primaryColor,
         foregroundColor: Colors.white,
@@ -45,21 +46,36 @@ class ThemeProvider extends ChangeNotifier {
       ),
       cardTheme: CardThemeData(
         color: Colors.white,
-        elevation: 2,
-        shadowColor: Colors.black.withValues(alpha: 0.08),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: Color(0xFFE2E8F0), width: 1),
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: Colors.white,
+        indicatorColor: primaryColor.withValues(alpha: 0.12),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              color: primaryColor,
+            );
+          }
+          return const TextStyle(fontSize: 12, color: Color(0xFF64748B));
+        }),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: primaryColor,
           foregroundColor: Colors.white,
           minimumSize: const Size(double.infinity, 54),
-          elevation: 2,
+          elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           textStyle: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.bold,
-            letterSpacing: 0.3,
           ),
         ),
       ),
@@ -69,13 +85,13 @@ class ThemeProvider extends ChangeNotifier {
           minimumSize: const Size(double.infinity, 52),
           side: const BorderSide(color: primaryColor, width: 1.5),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
@@ -93,9 +109,9 @@ class ThemeProvider extends ChangeNotifier {
   }
 
   static ThemeData get darkTheme {
-    const primaryColor = Color(0xFF1EA8C7);
-    const surfaceColor = Color(0xFF1E293B);
-    const backgroundColor = Color(0xFF0F172A);
+    const primaryColor = Color(0xFF2DD4BF);
+    const surfaceColor = Color(0xFF162032);
+    const backgroundColor = Color(0xFF0B1120);
 
     return ThemeData(
       useMaterial3: true,
@@ -103,9 +119,10 @@ class ThemeProvider extends ChangeNotifier {
       colorScheme: const ColorScheme.dark(
         primary: primaryColor,
         secondary: Color(0xFF38BDF8),
-        tertiary: Color(0xFFF39C12),
+        tertiary: Color(0xFFF59E0B),
         surface: surfaceColor,
-        onPrimary: Colors.black,
+        onPrimary: Color(0xFF0B1120),
+        onSurface: Color(0xFFF1F5F9),
       ),
       scaffoldBackgroundColor: backgroundColor,
       appBarTheme: const AppBarTheme(
@@ -116,14 +133,22 @@ class ThemeProvider extends ChangeNotifier {
       ),
       cardTheme: CardThemeData(
         color: surfaceColor,
-        elevation: 1,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: Color(0xFF283548), width: 1),
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: surfaceColor,
+        indicatorColor: primaryColor.withValues(alpha: 0.18),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: primaryColor,
-          foregroundColor: Colors.black,
+          foregroundColor: const Color(0xFF0B1120),
           minimumSize: const Size(double.infinity, 54),
+          elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           textStyle: const TextStyle(
             fontSize: 16,
@@ -137,12 +162,13 @@ class ThemeProvider extends ChangeNotifier {
           minimumSize: const Size(double.infinity, 52),
           side: const BorderSide(color: primaryColor, width: 1.5),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: surfaceColor,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: Color(0xFF334155)),

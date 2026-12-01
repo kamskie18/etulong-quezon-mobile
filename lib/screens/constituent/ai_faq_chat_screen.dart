@@ -162,7 +162,7 @@ class _AiFaqChatScreenState extends State<AiFaqChatScreen> {
         lower.contains('kahimtang') ||
         lower.contains('estado') ||
         lower.contains('tq-')) {
-      final userApps = widget.appState.constituentApplications;
+      final userApps = widget.appState.visibleApplications;
       if (userApps.isNotEmpty) {
         final latest = userApps.first;
         return ChatMessage(

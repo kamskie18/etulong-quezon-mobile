@@ -53,6 +53,8 @@ class _FaqScreenState extends State<FaqScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final primaryColor = Theme.of(context).colorScheme.primary;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.lang.t('faqsTitle')),
@@ -62,50 +64,11 @@ class _FaqScreenState extends State<FaqScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Slide 4 Disclaimer Banner
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFF6B21A8).withOpacity(0.08),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFF6B21A8).withOpacity(0.2)),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.verified_outlined,
-                      color: Color(0xFF6B21A8), size: 24),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Predefined Official Municipal FAQ Support',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF6B21A8),
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Ang mga tubag gipang-aprobahan sa Office of Barangay Affairs aron masiguro ang katin-aw ug katukma sa impormasyon.',
-                          style: TextStyle(fontSize: 11, color: Colors.grey[700]),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-
-            // Search Bar
             TextField(
               controller: _searchController,
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.search),
-                hintText: 'Pangita og pangutana (Search FAQ)...',
+                hintText: 'Search...',
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
                         icon: const Icon(Icons.clear),
@@ -120,18 +83,12 @@ class _FaqScreenState extends State<FaqScreen> {
             ),
             const SizedBox(height: 20),
 
-            Text(
-              'Mga Pangutana ug Tubag (${_filteredFaqs.length}):',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
-
             if (_filteredFaqs.isEmpty)
               Center(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 40),
                   child: Text(
-                    'Walay nakit-an nga FAQ nga motakdo sa imong gipangita.',
+                    widget.lang.t('noApplicationsFound'),
                     style: TextStyle(color: Colors.grey[600]),
                   ),
                 ),
@@ -143,38 +100,31 @@ class _FaqScreenState extends State<FaqScreen> {
                   child: ExpansionTile(
                     shape: const Border(),
                     collapsedShape: const Border(),
-                    leading: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0D5C75).withOpacity(0.1),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.question_answer_outlined,
-                          size: 18, color: Color(0xFF0D5C75)),
-                    ),
+                    leading: Icon(Icons.help_outline_rounded,
+                        color: primaryColor),
                     title: Text(
                       faq.getQuestion(widget.lang.langCode),
                       style: const TextStyle(
-                        fontSize: 14,
+                        fontSize: 15,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     subtitle: Text(
                       faq.category,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         color: Colors.grey[500],
                       ),
                     ),
                     children: [
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
                         child: Text(
                           faq.getAnswer(widget.lang.langCode),
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: 14,
                             color: Colors.grey[700],
-                            height: 1.45,
+                            height: 1.5,
                           ),
                         ),
                       ),
@@ -183,40 +133,40 @@ class _FaqScreenState extends State<FaqScreen> {
                 );
               }),
 
-            const SizedBox(height: 24),
-            // Contact Escalation Office Box (Chapter 1 & 2 requirement)
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Theme.of(context).cardTheme.color,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.grey.withOpacity(0.2)),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.support_agent,
-                      size: 32, color: Color(0xFF0D5C75)),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Need Human Assistance? (Pakigkita sa Kawani)',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
+            const SizedBox(height: 20),
+            Card(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Icon(Icons.support_agent_rounded,
+                        size: 30, color: primaryColor),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.lang.t('officeHeader'),
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Bisitaha ang Office of Barangay Affairs sa Munisipyo sa Quezon, Bukidnon (Lunes hangtod Biyernes 8AM-5PM).',
-                          style: TextStyle(fontSize: 11, color: Colors.grey[600]),
-                        ),
-                      ],
+                          const SizedBox(height: 4),
+                          Text(
+                            'Ground Floor, Quezon Municipal Hall, Poblacion (Mon–Fri, 8:00 AM – 5:00 PM)',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.grey[600],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],

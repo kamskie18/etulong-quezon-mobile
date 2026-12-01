@@ -112,22 +112,20 @@ class DisbursementScheduleScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Row(
-                            children: [
-                              const Icon(Icons.location_on,
-                                  size: 18, color: Color(0xFF0D5C75)),
-                              const SizedBox(width: 6),
-                              Text(
-                                'Brgy. ${item['barangay']}',
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                          const Icon(Icons.location_on,
+                              size: 18, color: Color(0xFF0D5C75)),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Brgy. ${item['barangay']}',
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
                               ),
-                            ],
+                            ),
                           ),
+                          const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 10, vertical: 3),
@@ -150,28 +148,40 @@ class DisbursementScheduleScreen extends StatelessWidget {
                       Text(
                         'Category: ${item['category']}',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: Colors.grey[700],
                         ),
                       ),
                       const Divider(height: 18),
-                      Row(
+                      Wrap(
+                        spacing: 14,
+                        runSpacing: 6,
                         children: [
-                          const Icon(Icons.event, size: 15, color: Colors.grey),
-                          const SizedBox(width: 6),
-                          Text(
-                            item['date']!,
-                            style: const TextStyle(
-                                fontSize: 12, fontWeight: FontWeight.w600),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.event,
+                                  size: 15, color: Colors.grey),
+                              const SizedBox(width: 6),
+                              Text(
+                                item['date']!,
+                                style: const TextStyle(
+                                    fontSize: 13, fontWeight: FontWeight.w600),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 14),
-                          const Icon(Icons.access_time,
-                              size: 15, color: Colors.grey),
-                          const SizedBox(width: 6),
-                          Text(
-                            item['time']!,
-                            style: const TextStyle(fontSize: 12),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.access_time,
+                                  size: 15, color: Colors.grey),
+                              const SizedBox(width: 6),
+                              Text(
+                                item['time']!,
+                                style: const TextStyle(fontSize: 13),
+                              ),
+                            ],
                           ),
                         ],
                       ),

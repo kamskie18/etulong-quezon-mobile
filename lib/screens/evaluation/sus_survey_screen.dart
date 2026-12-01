@@ -46,7 +46,7 @@ class _SusSurveyScreenState extends State<SusSurveyScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final submission = SusSubmission(
       participantCode: _codeController.text.trim().isEmpty
           ? 'ANON-001'
@@ -56,7 +56,8 @@ class _SusSurveyScreenState extends State<SusSurveyScreen> {
       responses: Map.from(_answers),
     );
 
-    widget.appState.addSusSubmission(submission);
+    await widget.appState.addSusSubmission(submission);
+    if (!mounted) return;
 
     showDialog(
       context: context,
@@ -67,7 +68,7 @@ class _SusSurveyScreenState extends State<SusSurveyScreen> {
           children: const [
             Icon(Icons.stars, color: Color(0xFFF39C12), size: 28),
             SizedBox(width: 10),
-            Text('SUS Evaluation Result'),
+            Expanded(child: Text('SUS Evaluation Result')),
           ],
         ),
         content: Column(
@@ -214,20 +215,23 @@ class _SusSurveyScreenState extends State<SusSurveyScreen> {
 
             // Rating Scale Legend
             Container(
+              width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: Colors.grey.withOpacity(0.1),
+                color: Colors.grey.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: const [
+              child: const Wrap(
+                spacing: 12,
+                runSpacing: 4,
+                alignment: WrapAlignment.spaceBetween,
+                children: [
                   Text('1 = Strongly Disagree',
-                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                   Text('3 = Neutral',
-                      style: TextStyle(fontSize: 10, color: Colors.grey)),
+                      style: TextStyle(fontSize: 11, color: Colors.grey)),
                   Text('5 = Strongly Agree',
-                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                 ],
               ),
             ),
@@ -237,12 +241,13 @@ class _SusSurveyScreenState extends State<SusSurveyScreen> {
             ...SusQuestionsRepository.questions.map((q) {
               final currentVal = _answers[q.number] ?? 3;
               return Container(
+                width: double.infinity,
                 margin: const EdgeInsets.only(bottom: 14),
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: Theme.of(context).cardTheme.color,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.grey.withOpacity(0.2)),
+                  border: Border.all(color: Colors.grey.withValues(alpha: 0.2)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -250,13 +255,14 @@ class _SusSurveyScreenState extends State<SusSurveyScreen> {
                     Text(
                       '${q.number}. ${q.getQuestion(widget.lang.langCode)}',
                       style: const TextStyle(
-                        fontSize: 14,
+                        fontSize: 15,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
                       children: List.generate(5, (idx) {
                         final score = idx + 1;
                         final isSelected = currentVal == score;

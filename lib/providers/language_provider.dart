@@ -140,6 +140,19 @@ class LanguageProvider extends ChangeNotifier {
       'submitApplication': 'Isumite ang Aplikasyon',
       'paperChecklistReminder':
           'Pahinumdom: Walay online upload dinhi. Palihug dad-a ang 3 ka kopya sa mga papeles sa Office of Barangay Affairs para susihon sa kawani.',
+      'fixedGrantLabel': 'Tino nga Kantidad sa Ayuda (Fixed Grant)',
+      'fixedGrantNote':
+          'Ang kantidad gi-fix sa munisipyo sumala sa klase sa ayuda ug dili mausab sa aplikante.',
+      'tapNotificationHint': 'Pindota ang mensahe aron makita ang tibuok detalye.',
+      'guidanceSectionTitle': 'Mahinungdanong Giya sa Pag-andam',
+      'guidanceHighlightText':
+          '1. Andama ang 3 ka kopya (three copies) sa tanang gikinahanglang dokumento.\n2. Siguroha nga klaro ug mabasa ang mga papeles ug may pirma gikan sa Barangay.\n3. Ihatod kini sa Office of Barangay Affairs (Munisipyo sa Quezon, Bukidnon).',
+      'stepLabel': 'Lakang',
+      'ofSteps': 'sa',
+      'advanceNextStage': 'Ipadayon sa Sunod nga Lakang',
+      'completedAllStages': 'Kompleto na ang Tanan nga Lakang (Nahatag na)',
+      'verifyDocsFirstWarning':
+          'Palihug susiha ug kumpirmaha una ang tanang gikinahanglang dokumento sa dili pa mopadayon sa sunod nga lakang.',
     },
     'fil': {
       'appName': 'eTulong-Quezon',
@@ -210,6 +223,19 @@ class LanguageProvider extends ChangeNotifier {
       'submitApplication': 'Isumite ang Aplikasyon',
       'paperChecklistReminder':
           'Paalala: Walang online upload sa bahaging ito. Mangyaring dalhin ang 3 kopya ng mga dokumento sa Office of Barangay Affairs upang masuri ng kawani.',
+      'fixedGrantLabel': 'Nakatakdang Halaga ng Ayuda (Fixed Grant)',
+      'fixedGrantNote':
+          'Ang halagang ito ay itinakda ng munisipyo para sa napiling uri ng tulong at hindi maaaring baguhin.',
+      'tapNotificationHint': 'Pindutin ang abiso upang makita ang buong detalye.',
+      'guidanceSectionTitle': 'Mahalagang Gabay sa Paghahanda',
+      'guidanceHighlightText':
+          '1. Maghanda ng 3 kopya (three copies) ng bawat kailangang dokumento.\n2. Tiyaking malinaw at nababasa ang mga papeles at may pirma ng Barangay.\n3. Dalhin ang mga ito sa Office of Barangay Affairs sa Munisipyo ng Quezon.',
+      'stepLabel': 'Hakbang',
+      'ofSteps': 'ng',
+      'advanceNextStage': 'Ilipat sa Susunod na Hakbang',
+      'completedAllStages': 'Kumpleto na ang Lahat ng Hakbang (Naibigay na)',
+      'verifyDocsFirstWarning':
+          'Mangyaring suriin at kumpirmahin muna ang lahat ng dokumento bago umusad sa susunod na hakbang.',
     },
     'en': {
       'appName': 'eTulong-Quezon',
@@ -278,6 +304,19 @@ class LanguageProvider extends ChangeNotifier {
       'submitApplication': 'Submit Application',
       'paperChecklistReminder':
           'Note: No online file upload is required here. Please bring 3 physical copies of these documents to the Office of Barangay Affairs for staff checking.',
+      'fixedGrantLabel': 'Fixed Assistance Amount',
+      'fixedGrantNote':
+          'Standard grant amount set by the municipality for this assistance category (not editable).',
+      'tapNotificationHint': 'Tap any update below to view the full details.',
+      'guidanceSectionTitle': 'Important Preparation Guide',
+      'guidanceHighlightText':
+          '1. Prepare 3 physical copies of each required document.\n2. Make sure certificates are clear, readable, and signed by your Barangay.\n3. Submit your folder at the Office of Barangay Affairs counter, Quezon Municipal Hall.',
+      'stepLabel': 'Step',
+      'ofSteps': 'of',
+      'advanceNextStage': 'Advance to Next Stage',
+      'completedAllStages': 'All Stages Completed (Released)',
+      'verifyDocsFirstWarning':
+          'Please verify all required documents before advancing to the next stage.',
     },
   };
 }

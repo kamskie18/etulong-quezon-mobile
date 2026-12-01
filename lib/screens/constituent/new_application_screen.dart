@@ -27,7 +27,6 @@ class _NewApplicationScreenState extends State<NewApplicationScreen> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameController;
   late TextEditingController _mobileController;
-  late TextEditingController _amountController;
   late AssistanceType _selectedType;
   late String _selectedBarangay;
   bool _isSubmitting = false;
@@ -39,7 +38,6 @@ class _NewApplicationScreenState extends State<NewApplicationScreen> {
         TextEditingController(text: widget.appState.currentUserName);
     _mobileController =
         TextEditingController(text: widget.appState.currentUserMobile);
-    _amountController = TextEditingController(text: '3000');
     _selectedType = widget.preselectedType ?? AssistanceType.cashAssistance;
     _selectedBarangay = quezonBukidnonBarangays.contains(
             widget.appState.currentUserBarangay)
@@ -51,7 +49,6 @@ class _NewApplicationScreenState extends State<NewApplicationScreen> {
   void dispose() {
     _nameController.dispose();
     _mobileController.dispose();
-    _amountController.dispose();
     super.dispose();
   }
 
@@ -59,14 +56,12 @@ class _NewApplicationScreenState extends State<NewApplicationScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isSubmitting = true);
-    final amount = double.tryParse(_amountController.text) ?? 3000.0;
 
     final newApp = await widget.appState.submitNewApplication(
       applicantName: _nameController.text.trim(),
       mobileNumber: _mobileController.text.trim(),
       barangay: _selectedBarangay,
       assistanceType: _selectedType,
-      requestedAmount: amount,
     );
 
     if (!mounted) return;
@@ -119,6 +114,14 @@ class _NewApplicationScreenState extends State<NewApplicationScreen> {
                       color: Color(0xFF0D5C75),
                     ),
                   ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${widget.lang.t('fixedGrantLabel')}: ₱${newApp.requestedAmount.toStringAsFixed(0)}',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -150,6 +153,7 @@ class _NewApplicationScreenState extends State<NewApplicationScreen> {
   @override
   Widget build(BuildContext context) {
     final primaryColor = Theme.of(context).colorScheme.primary;
+    final fixedAmount = _selectedType.fixedAmount;
 
     return Scaffold(
       appBar: AppBar(
@@ -189,7 +193,7 @@ class _NewApplicationScreenState extends State<NewApplicationScreen> {
                   return DropdownMenuItem(
                     value: type,
                     child: Text(
-                      type.title(widget.lang.langCode),
+                      '${type.title(widget.lang.langCode)} (₱${type.fixedAmount.toStringAsFixed(0)})',
                       overflow: TextOverflow.ellipsis,
                     ),
                   );
@@ -199,6 +203,62 @@ class _NewApplicationScreenState extends State<NewApplicationScreen> {
                 },
               ),
               const SizedBox(height: 16),
+
+              // Read-Only Fixed Grant Amount Display (Applicant CANNOT edit amount)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: primaryColor.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: primaryColor.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.lock_outline, size: 18, color: primaryColor),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            widget.lang.t('fixedGrantLabel'),
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: primaryColor,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '₱${fixedAmount.toStringAsFixed(0)}',
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.bold,
+                        color: primaryColor,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      widget.lang.t('fixedGrantNote'),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Theme.of(context)
+                            .textTheme
+                            .bodyMedium
+                            ?.color
+                            ?.withValues(alpha: 0.78),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
 
               const Text(
                 'Applicant Full Name',
@@ -252,26 +312,9 @@ class _NewApplicationScreenState extends State<NewApplicationScreen> {
                   if (val != null) setState(() => _selectedBarangay = val);
                 },
               ),
-              const SizedBox(height: 16),
-
-              const Text(
-                'Requested Amount (PHP)',
-                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
-              ),
-              const SizedBox(height: 6),
-              TextFormField(
-                controller: _amountController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.payments_outlined),
-                  hintText: 'e.g. 3000',
-                ),
-                validator: (val) =>
-                    (val == null || val.trim().isEmpty) ? 'Required' : null,
-              ),
               const SizedBox(height: 24),
 
-              // Read-only Paper Documents Checklist (Matches Slide 6: No document upload functionality)
+              // Read-only Paper Documents Checklist (Matches Slide 6: No document upload)
               Card(
                 margin: EdgeInsets.zero,
                 child: Padding(
@@ -299,7 +342,11 @@ class _NewApplicationScreenState extends State<NewApplicationScreen> {
                         widget.lang.t('paperChecklistReminder'),
                         style: TextStyle(
                           fontSize: 13,
-                          color: Colors.grey[700],
+                          color: Theme.of(context)
+                              .textTheme
+                              .bodyMedium
+                              ?.color
+                              ?.withValues(alpha: 0.8),
                           height: 1.4,
                         ),
                       ),
@@ -312,8 +359,11 @@ class _NewApplicationScreenState extends State<NewApplicationScreen> {
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Icon(Icons.circle,
-                                  color: primaryColor, size: 8),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Icon(Icons.circle,
+                                    color: primaryColor, size: 8),
+                              ),
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Text(

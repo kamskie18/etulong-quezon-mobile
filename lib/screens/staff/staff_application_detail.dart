@@ -33,102 +33,133 @@ class _StaffApplicationDetailState extends State<StaffApplicationDetail> {
     _currentApp = widget.app;
   }
 
-  void _showUpdateStatusDialog() {
-    ApplicationStatus selectedStatus = _currentApp.status;
+  void _handleAdvanceStage() {
+    final nextStage = _currentApp.status.nextStage;
+    if (nextStage == null) return;
+
+    // Require all documents verified before leaving Under Review (Step 2 -> Step 3)
+    if (_currentApp.status == ApplicationStatus.underReview &&
+        !_currentApp.isCompletenessConfirmed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(widget.lang.t('verifyDocsFirstWarning')),
+          backgroundColor: const Color(0xFFB45309),
+        ),
+      );
+      return;
+    }
+
     final noteController = TextEditingController(
-      text: 'Verified by Office of Barangay Affairs staff.',
+      text: 'Verified and advanced to ${nextStage.label('en')} by staff.',
     );
 
     showDialog(
       context: context,
       builder: (ctx) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20)),
-              title: Text(widget.lang.t('updateStatus')),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${_currentApp.referenceNumber} — ${_currentApp.applicantName}',
-                      style: TextStyle(fontSize: 13, color: Colors.grey[600]),
-                    ),
-                    const SizedBox(height: 12),
-                    ...ApplicationStatus.values.map((status) {
-                      return RadioListTile<ApplicationStatus>(
-                        dense: true,
-                        title: Text(
-                          status.label(widget.lang.langCode),
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        value: status,
-                        groupValue: selectedStatus,
-                        onChanged: (val) {
-                          if (val != null) {
-                            setDialogState(() => selectedStatus = val);
-                          }
-                        },
-                      );
-                    }),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Checkpoint Note:',
-                      style:
-                          TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 6),
-                    TextField(
-                      controller: noteController,
-                      maxLines: 2,
-                      decoration: const InputDecoration(
-                        hintText: 'Enter remarks...',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Cancel'),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(120, 44),
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Text(widget.lang.t('advanceNextStage')),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _currentApp.referenceNumber,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
                   ),
-                  onPressed: () async {
-                    await widget.appState.updateApplicationStatus(
-                      refNumber: _currentApp.referenceNumber,
-                      newStatus: selectedStatus,
-                      staffName: widget.appState.currentUserName,
-                      office: 'Office of Barangay Affairs',
-                      note: noteController.text.trim(),
-                    );
-                    if (!context.mounted) return;
-                    Navigator.pop(ctx);
-                    setState(() {
-                      _currentApp = widget.appState
-                              .findByReference(_currentApp.referenceNumber) ??
-                          _currentApp;
-                    });
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Status updated to "${selectedStatus.label(widget.lang.langCode)}".',
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0D5C75).withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${widget.lang.t('stepLabel')} ${_currentApp.status.stepIndex}: ${_currentApp.status.label(widget.lang.langCode)}',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Colors.grey[700],
                         ),
-                        backgroundColor: const Color(0xFF0D5C75),
                       ),
-                    );
-                  },
-                  child: const Text('Save'),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 4),
+                        child: Icon(Icons.arrow_downward_rounded,
+                            size: 18, color: Color(0xFF0D5C75)),
+                      ),
+                      Text(
+                        '${widget.lang.t('stepLabel')} ${nextStage.stepIndex}: ${nextStage.label(widget.lang.langCode)}',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF0D5C75),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Text(
+                  'Checkpoint Note:',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: noteController,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    hintText: 'Enter remarks...',
+                  ),
                 ),
               ],
-            );
-          },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size(120, 44),
+              ),
+              onPressed: () async {
+                await widget.appState.updateApplicationStatus(
+                  refNumber: _currentApp.referenceNumber,
+                  newStatus: nextStage,
+                  staffName: widget.appState.currentUserName,
+                  office: 'Office of Barangay Affairs',
+                  note: noteController.text.trim(),
+                );
+                if (!ctx.mounted) return;
+                Navigator.pop(ctx);
+                if (!mounted) return;
+                setState(() {
+                  _currentApp = widget.appState
+                          .findByReference(_currentApp.referenceNumber) ??
+                      _currentApp;
+                });
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      '${widget.lang.t('stepLabel')} ${nextStage.stepIndex}: ${nextStage.label(widget.lang.langCode)}',
+                    ),
+                    backgroundColor: const Color(0xFF0D5C75),
+                  ),
+                );
+              },
+              child: const Text('Confirm'),
+            ),
+          ],
         );
       },
     );
@@ -136,6 +167,10 @@ class _StaffApplicationDetailState extends State<StaffApplicationDetail> {
 
   @override
   Widget build(BuildContext context) {
+    final nextStage = _currentApp.status.nextStage;
+    final currentStep = _currentApp.status.stepIndex;
+    final primaryColor = Theme.of(context).colorScheme.primary;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(_currentApp.referenceNumber),
@@ -145,6 +180,7 @@ class _StaffApplicationDetailState extends State<StaffApplicationDetail> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Current Step-by-Step Progress Card
             Card(
               margin: EdgeInsets.zero,
               child: Padding(
@@ -159,11 +195,11 @@ class _StaffApplicationDetailState extends State<StaffApplicationDetail> {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
-                          _currentApp.referenceNumber,
-                          style: const TextStyle(
-                            fontSize: 18,
+                          '${widget.lang.t('stepLabel')} $currentStep ${widget.lang.t('ofSteps')} 5',
+                          style: TextStyle(
+                            fontSize: 15,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF0D5C75),
+                            color: primaryColor,
                           ),
                         ),
                         StatusBadge(
@@ -172,7 +208,16 @@ class _StaffApplicationDetailState extends State<StaffApplicationDetail> {
                         ),
                       ],
                     ),
-                    const Divider(height: 20),
+                    const SizedBox(height: 10),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: LinearProgressIndicator(
+                        value: currentStep / 5.0,
+                        minHeight: 8,
+                        backgroundColor: Colors.grey.withValues(alpha: 0.2),
+                      ),
+                    ),
+                    const Divider(height: 22),
                     _buildRow('Applicant', _currentApp.applicantName),
                     const SizedBox(height: 8),
                     _buildRow('Mobile', _currentApp.mobileNumber),
@@ -185,7 +230,7 @@ class _StaffApplicationDetailState extends State<StaffApplicationDetail> {
                     ),
                     const SizedBox(height: 8),
                     _buildRow(
-                      'Amount',
+                      'Fixed Grant',
                       '₱${_currentApp.requestedAmount.toStringAsFixed(0)}',
                     ),
                   ],
@@ -345,11 +390,42 @@ class _StaffApplicationDetailState extends State<StaffApplicationDetail> {
             }),
             const SizedBox(height: 20),
 
-            ElevatedButton.icon(
-              icon: const Icon(Icons.edit_calendar_outlined),
-              label: Text(widget.lang.t('updateStatus')),
-              onPressed: _showUpdateStatusDialog,
-            ),
+            // Strict Step-by-Step Progression Action Button
+            if (nextStage != null)
+              ElevatedButton.icon(
+                icon: const Icon(Icons.arrow_forward_rounded),
+                label: Text(
+                  '${widget.lang.t('advanceNextStage')}: ${nextStage.label(widget.lang.langCode)}',
+                  textAlign: TextAlign.center,
+                ),
+                onPressed: _handleAdvanceStage,
+              )
+            else
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFDCFCE7),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFF15803D)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.task_alt, color: Color(0xFF15803D)),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        widget.lang.t('completedAllStages'),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF15803D),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             const SizedBox(height: 24),
 
             const Text(
@@ -387,9 +463,9 @@ class _StaffApplicationDetailState extends State<StaffApplicationDetail> {
                       const SizedBox(height: 4),
                       Text(
                         '${log.recordedBy} (${log.office})',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF0D5C75),
+                          color: primaryColor,
                           fontWeight: FontWeight.w500,
                         ),
                       ),

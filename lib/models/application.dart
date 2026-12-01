@@ -56,6 +56,13 @@ extension ApplicationStatusExtension on ApplicationStatus {
     }
   }
 
+  static ApplicationStatus fromId(String? id) {
+    return ApplicationStatus.values.firstWhere(
+      (e) => e.id == id,
+      orElse: () => ApplicationStatus.received,
+    );
+  }
+
   int get stepIndex {
     switch (this) {
       case ApplicationStatus.received:
@@ -68,6 +75,22 @@ extension ApplicationStatusExtension on ApplicationStatus {
         return 4;
       case ApplicationStatus.released:
         return 5;
+    }
+  }
+
+  /// Strict sequential progression: Staff advances one stage at a time.
+  ApplicationStatus? get nextStage {
+    switch (this) {
+      case ApplicationStatus.received:
+        return ApplicationStatus.underReview;
+      case ApplicationStatus.underReview:
+        return ApplicationStatus.forVerification;
+      case ApplicationStatus.forVerification:
+        return ApplicationStatus.readyForRelease;
+      case ApplicationStatus.readyForRelease:
+        return ApplicationStatus.released;
+      case ApplicationStatus.released:
+        return null;
     }
   }
 
@@ -171,6 +194,31 @@ enum AssistanceType {
 }
 
 extension AssistanceTypeExtension on AssistanceType {
+  String get id => name;
+
+  static AssistanceType fromId(String? id) {
+    return AssistanceType.values.firstWhere(
+      (e) => e.name == id,
+      orElse: () => AssistanceType.cashAssistance,
+    );
+  }
+
+  /// Fixed municipal grant amount per assistance category (non-editable by applicant).
+  double get fixedAmount {
+    switch (this) {
+      case AssistanceType.cashAssistance:
+        return 3000.0;
+      case AssistanceType.medicalAssistance:
+        return 5000.0;
+      case AssistanceType.educationalAssistance:
+        return 2500.0;
+      case AssistanceType.burialAssistance:
+        return 5000.0;
+      case AssistanceType.otherAssistance:
+        return 2000.0;
+    }
+  }
+
   String title(String langCode) {
     switch (langCode) {
       case 'ceb':
@@ -333,6 +381,24 @@ class DocumentItem {
       remarks: remarks ?? this.remarks,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'isRequired': isRequired,
+        'isUploaded': isUploaded,
+        'isVerifiedByStaff': isVerifiedByStaff,
+        'remarks': remarks,
+      };
+
+  factory DocumentItem.fromJson(Map<String, dynamic> json) => DocumentItem(
+        id: json['id'] as String,
+        name: json['name'] as String,
+        isRequired: json['isRequired'] as bool? ?? true,
+        isUploaded: json['isUploaded'] as bool? ?? false,
+        isVerifiedByStaff: json['isVerifiedByStaff'] as bool? ?? false,
+        remarks: json['remarks'] as String?,
+      );
 }
 
 class CheckpointLog {
@@ -349,6 +415,22 @@ class CheckpointLog {
     required this.timestamp,
     required this.note,
   });
+
+  Map<String, dynamic> toJson() => {
+        'statusName': statusName,
+        'recordedBy': recordedBy,
+        'office': office,
+        'timestamp': timestamp.toIso8601String(),
+        'note': note,
+      };
+
+  factory CheckpointLog.fromJson(Map<String, dynamic> json) => CheckpointLog(
+        statusName: json['statusName'] as String,
+        recordedBy: json['recordedBy'] as String,
+        office: json['office'] as String,
+        timestamp: DateTime.parse(json['timestamp'] as String),
+        note: json['note'] as String,
+      );
 }
 
 class AssistanceApplication {
@@ -389,4 +471,40 @@ class AssistanceApplication {
   bool get isCompletenessConfirmed =>
       totalRequiredDocumentCount > 0 &&
       verifiedDocumentCount >= totalRequiredDocumentCount;
+
+  Map<String, dynamic> toJson() => {
+        'referenceNumber': referenceNumber,
+        'applicantName': applicantName,
+        'mobileNumber': mobileNumber,
+        'barangay': barangay,
+        'municipality': municipality,
+        'assistanceType': assistanceType.id,
+        'status': status.id,
+        'requestedAmount': requestedAmount,
+        'dateSubmitted': dateSubmitted.toIso8601String(),
+        'documents': documents.map((d) => d.toJson()).toList(),
+        'checkpointLogs': checkpointLogs.map((c) => c.toJson()).toList(),
+        'staffNotes': staffNotes,
+      };
+
+  factory AssistanceApplication.fromJson(Map<String, dynamic> json) =>
+      AssistanceApplication(
+        referenceNumber: json['referenceNumber'] as String,
+        applicantName: json['applicantName'] as String,
+        mobileNumber: json['mobileNumber'] as String,
+        barangay: json['barangay'] as String,
+        municipality: json['municipality'] as String? ?? 'Quezon, Bukidnon',
+        assistanceType:
+            AssistanceTypeExtension.fromId(json['assistanceType'] as String?),
+        status: ApplicationStatusExtension.fromId(json['status'] as String?),
+        requestedAmount: (json['requestedAmount'] as num).toDouble(),
+        dateSubmitted: DateTime.parse(json['dateSubmitted'] as String),
+        documents: (json['documents'] as List<dynamic>)
+            .map((e) => DocumentItem.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        checkpointLogs: (json['checkpointLogs'] as List<dynamic>)
+            .map((e) => CheckpointLog.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        staffNotes: json['staffNotes'] as String?,
+      );
 }

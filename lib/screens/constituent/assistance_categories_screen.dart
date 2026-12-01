@@ -21,13 +21,7 @@ class AssistanceCategoriesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final categories = [
-      AssistanceType.cashAssistance,
-      AssistanceType.medicalAssistance,
-      AssistanceType.educationalAssistance,
-      AssistanceType.burialAssistance,
-      AssistanceType.otherAssistance,
-    ];
+    final categories = AssistanceType.values;
 
     return Scaffold(
       appBar: AppHeader(
@@ -41,7 +35,7 @@ class AssistanceCategoriesScreen extends StatelessWidget {
       body: ListView.separated(
         padding: const EdgeInsets.all(20),
         itemCount: categories.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 14),
+        separatorBuilder: (_, _) => const SizedBox(height: 14),
         itemBuilder: (context, index) {
           final type = categories[index];
           return _buildCategoryCard(context, type);
@@ -65,24 +59,23 @@ class AssistanceCategoriesScreen extends StatelessWidget {
         break;
       case AssistanceType.educationalAssistance:
         icon = Icons.school_outlined;
-        color = const Color(0xFF16A34A);
+        color = const Color(0xFF15803D);
         break;
       case AssistanceType.burialAssistance:
         icon = Icons.volunteer_activism_outlined;
-        color = const Color(0xFF9333EA);
+        color = const Color(0xFF7E22CE);
         break;
       case AssistanceType.otherAssistance:
         icon = Icons.handshake_outlined;
-        color = const Color(0xFFE67E22);
+        color = const Color(0xFFD97706);
         break;
     }
 
     return Card(
+      margin: EdgeInsets.zero,
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: () {
-          _showActionBottomSheet(context, type);
-        },
+        onTap: () => _showActionBottomSheet(context, type),
         child: Padding(
           padding: const EdgeInsets.all(18),
           child: Row(
@@ -91,7 +84,7 @@ class AssistanceCategoriesScreen extends StatelessWidget {
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.12),
+                  color: color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Icon(icon, color: color, size: 28),
@@ -101,27 +94,50 @@ class AssistanceCategoriesScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      type.title(lang.langCode),
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          type.title(lang.langCode),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: color.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '₱${type.fixedAmount.toStringAsFixed(0)}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: color,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     Text(
                       type.subtitle(lang.langCode),
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 13,
                         color: Colors.grey[600],
-                        height: 1.3,
+                        height: 1.35,
                       ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
-              const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
+              const Icon(Icons.chevron_right_rounded, color: Colors.grey),
             ],
           ),
         ),
@@ -154,7 +170,7 @@ class AssistanceCategoriesScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                type.title(lang.langCode),
+                '${type.title(lang.langCode)} — ₱${type.fixedAmount.toStringAsFixed(0)}',
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -162,13 +178,13 @@ class AssistanceCategoriesScreen extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                'Unsay gusto nimong buhaton? (What would you like to do?)',
+                lang.t('fixedGrantNote'),
                 style: TextStyle(fontSize: 13, color: Colors.grey[600]),
               ),
               const SizedBox(height: 20),
               ElevatedButton.icon(
                 icon: const Icon(Icons.assignment_turned_in_outlined),
-                label: const Text('View Required Documents (Mga Rekisitos)'),
+                label: Text(lang.t('requirementsTitle')),
                 onPressed: () {
                   Navigator.pop(ctx);
                   Navigator.push(

@@ -108,14 +108,12 @@ class AppState extends ChangeNotifier {
     required String mobileNumber,
     required String barangay,
     required AssistanceType assistanceType,
-    required double requestedAmount,
   }) async {
     final newApp = await _repository.submitApplication(
       applicantName: applicantName,
       mobileNumber: mobileNumber,
       barangay: barangay,
       assistanceType: assistanceType,
-      requestedAmount: requestedAmount,
     );
     _applications = await _repository.getApplications();
     _notifications = await _repository.getNotifications();

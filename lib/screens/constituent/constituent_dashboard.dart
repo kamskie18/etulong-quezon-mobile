@@ -575,13 +575,31 @@ class _ConstituentDashboardState extends State<ConstituentDashboard> {
               ),
               const SizedBox(height: 10),
               Text(
-                app.assistanceType.title(widget.lang.langCode),
+                '${app.assistanceType.title(widget.lang.langCode)} • ₱${app.requestedAmount.toStringAsFixed(0)}',
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                 ),
               ),
+              const SizedBox(height: 8),
+              Text(
+                '${widget.lang.t('stepLabel')} ${app.status.stepIndex} ${widget.lang.t('ofSteps')} 5: ${app.status.label(widget.lang.langCode)}',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
               const SizedBox(height: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: LinearProgressIndicator(
+                  value: app.status.stepIndex / 5.0,
+                  minHeight: 6,
+                  backgroundColor: Colors.grey.withValues(alpha: 0.18),
+                ),
+              ),
+              const SizedBox(height: 10),
               Row(
                 children: [
                   Icon(Icons.calendar_today_outlined,

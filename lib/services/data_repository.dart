@@ -1,6 +1,8 @@
+import 'dart:convert';
 import '../models/application.dart';
 import '../models/evaluation_models.dart';
 import '../models/notification_item.dart';
+import 'local_storage.dart';
 
 enum UserRole {
   constituent,
@@ -24,7 +26,7 @@ class UserAccount {
   });
 }
 
-/// Abstract repository layer so eTulong-Quezon can switch from LocalDemoRepository
+/// Abstract repository layer so eTulong-Quezon can switch from LocalDataRepository
 /// to SupabaseDataRepository cleanly without rewriting UI screens.
 abstract class DataRepository {
   Future<UserAccount?> signIn({
@@ -39,7 +41,6 @@ abstract class DataRepository {
     required String mobileNumber,
     required String barangay,
     required AssistanceType assistanceType,
-    required double requestedAmount,
   });
 
   Future<void> updateDocumentVerification({
@@ -65,12 +66,19 @@ abstract class DataRepository {
   Future<void> submitSusEvaluation(SusSubmission submission);
 }
 
-/// Local in-memory repository with realistic Municipality of Quezon, Bukidnon data.
-/// TODO: Implement SupabaseDataRepository extending DataRepository when connecting Supabase.
+/// Local persistent JSON repository with Municipality of Quezon, Bukidnon data.
+/// Saves all changes across restarts on the current device.
+/// TODO: Implement SupabaseDataRepository extending DataRepository for multi-device sync.
 class LocalDataRepository implements DataRepository {
+  static const _storageKey = 'etulong_quezon_state_v2';
+
+  final bool enablePersistence;
+  final LocalStorage _storage;
+
   final List<AssistanceApplication> _applications = [];
   final List<NotificationItem> _notifications = [];
   final List<SusSubmission> _susSubmissions = [];
+  bool _initialized = false;
 
   static const Map<String, ({String password, UserAccount account})> _demoUsers = {
     '09171234567': (
@@ -105,11 +113,62 @@ class LocalDataRepository implements DataRepository {
     ),
   };
 
-  LocalDataRepository() {
+  LocalDataRepository({
+    this.enablePersistence = true,
+    LocalStorage? storage,
+  }) : _storage = storage ?? createLocalStorage();
+
+  Future<void> _ensureInitialized() async {
+    if (_initialized) return;
+    _initialized = true;
+
+    if (enablePersistence) {
+      final raw = await _storage.read(_storageKey);
+      if (raw != null && raw.isNotEmpty) {
+        try {
+          final decoded = jsonDecode(raw) as Map<String, dynamic>;
+          final appsJson = decoded['applications'] as List<dynamic>? ?? [];
+          final notifsJson = decoded['notifications'] as List<dynamic>? ?? [];
+          final susJson = decoded['susSubmissions'] as List<dynamic>? ?? [];
+
+          _applications
+            ..clear()
+            ..addAll(appsJson.map((e) =>
+                AssistanceApplication.fromJson(e as Map<String, dynamic>)));
+          _notifications
+            ..clear()
+            ..addAll(notifsJson.map(
+                (e) => NotificationItem.fromJson(e as Map<String, dynamic>)));
+          _susSubmissions
+            ..clear()
+            ..addAll(susJson
+                .map((e) => SusSubmission.fromJson(e as Map<String, dynamic>)));
+          return;
+        } catch (_) {
+          // Fall back to clean seed data if stored JSON is corrupted
+        }
+      }
+    }
+
     _seedInitialData();
+    await _persist();
+  }
+
+  Future<void> _persist() async {
+    if (!enablePersistence) return;
+    final payload = jsonEncode({
+      'applications': _applications.map((a) => a.toJson()).toList(),
+      'notifications': _notifications.map((n) => n.toJson()).toList(),
+      'susSubmissions': _susSubmissions.map((s) => s.toJson()).toList(),
+    });
+    await _storage.write(_storageKey, payload);
   }
 
   void _seedInitialData() {
+    _applications.clear();
+    _notifications.clear();
+    _susSubmissions.clear();
+
     final now = DateTime.now();
 
     _applications.addAll([
@@ -120,35 +179,37 @@ class LocalDataRepository implements DataRepository {
         barangay: 'Poblacion (Kiokong)',
         assistanceType: AssistanceType.cashAssistance,
         status: ApplicationStatus.underReview,
-        requestedAmount: 3000.0,
+        requestedAmount: AssistanceType.cashAssistance.fixedAmount,
         dateSubmitted: now.subtract(const Duration(days: 4)),
         documents: [
           DocumentItem(
             id: 'doc_1',
             name: 'Certificate of Indigency (Barangay)',
             isRequired: true,
-            isUploaded: false,
             isVerifiedByStaff: true,
           ),
           DocumentItem(
             id: 'doc_2',
             name: 'Barangay Referral Letter',
             isRequired: true,
-            isUploaded: false,
             isVerifiedByStaff: false,
           ),
           DocumentItem(
             id: 'doc_3',
             name: 'Community Tax Certificate (Cedula)',
             isRequired: true,
-            isUploaded: false,
             isVerifiedByStaff: true,
           ),
           DocumentItem(
             id: 'doc_4',
             name: 'Valid Government-issued ID',
             isRequired: true,
-            isUploaded: false,
+            isVerifiedByStaff: true,
+          ),
+          DocumentItem(
+            id: 'doc_5',
+            name: 'Proof of Income (if applicable)',
+            isRequired: true,
             isVerifiedByStaff: true,
           ),
         ],
@@ -177,42 +238,37 @@ class LocalDataRepository implements DataRepository {
         barangay: 'Poblacion (Kiokong)',
         assistanceType: AssistanceType.medicalAssistance,
         status: ApplicationStatus.readyForRelease,
-        requestedAmount: 5000.0,
+        requestedAmount: AssistanceType.medicalAssistance.fixedAmount,
         dateSubmitted: now.subtract(const Duration(days: 9)),
         documents: [
           DocumentItem(
             id: 'doc_j1',
             name: 'Certificate of Indigency (Barangay)',
             isRequired: true,
-            isUploaded: false,
             isVerifiedByStaff: true,
           ),
           DocumentItem(
             id: 'doc_j2',
             name: 'Doctor\'s Prescription / Reseta',
             isRequired: true,
-            isUploaded: false,
             isVerifiedByStaff: true,
           ),
           DocumentItem(
             id: 'doc_j3',
             name: 'Hospital Billing or Medical Certificate',
             isRequired: true,
-            isUploaded: false,
             isVerifiedByStaff: true,
           ),
           DocumentItem(
             id: 'doc_j4',
             name: 'Community Tax Certificate (Cedula)',
             isRequired: true,
-            isUploaded: false,
             isVerifiedByStaff: true,
           ),
           DocumentItem(
             id: 'doc_j5',
             name: 'Valid Government-issued ID',
             isRequired: true,
-            isUploaded: false,
             isVerifiedByStaff: true,
           ),
         ],
@@ -254,7 +310,7 @@ class LocalDataRepository implements DataRepository {
         barangay: 'Libertad',
         assistanceType: AssistanceType.medicalAssistance,
         status: ApplicationStatus.forVerification,
-        requestedAmount: 5000.0,
+        requestedAmount: AssistanceType.medicalAssistance.fixedAmount,
         dateSubmitted: now.subtract(const Duration(days: 6)),
         documents: [
           DocumentItem(
@@ -308,7 +364,7 @@ class LocalDataRepository implements DataRepository {
             recordedBy: 'MSWDO Case Worker',
             office: 'Municipal Social Welfare & Development Office',
             timestamp: now.subtract(const Duration(days: 1)),
-            note: 'Case study evaluation for assistance above ₱3,000.',
+            note: 'Case study evaluation for medical assistance.',
           ),
         ],
       ),
@@ -319,7 +375,7 @@ class LocalDataRepository implements DataRepository {
         barangay: 'Butong',
         assistanceType: AssistanceType.educationalAssistance,
         status: ApplicationStatus.readyForRelease,
-        requestedAmount: 2500.0,
+        requestedAmount: AssistanceType.educationalAssistance.fixedAmount,
         dateSubmitted: now.subtract(const Duration(days: 10)),
         documents: [
           DocumentItem(
@@ -356,6 +412,20 @@ class LocalDataRepository implements DataRepository {
             note: 'Application documents received.',
           ),
           CheckpointLog(
+            statusName: 'Under Review',
+            recordedBy: 'Francis Roy Veranda',
+            office: 'Office of Barangay Affairs',
+            timestamp: now.subtract(const Duration(days: 7)),
+            note: 'Requirements verified complete.',
+          ),
+          CheckpointLog(
+            statusName: 'For Verification',
+            recordedBy: 'MSWDO Case Worker',
+            office: 'MSWDO',
+            timestamp: now.subtract(const Duration(days: 4)),
+            note: 'Endorsed for release.',
+          ),
+          CheckpointLog(
             statusName: 'Ready for Release',
             recordedBy: 'Disbursement Coordinator',
             office: 'Office of Barangay Affairs',
@@ -371,7 +441,7 @@ class LocalDataRepository implements DataRepository {
         barangay: 'Salawagan',
         assistanceType: AssistanceType.burialAssistance,
         status: ApplicationStatus.released,
-        requestedAmount: 5000.0,
+        requestedAmount: AssistanceType.burialAssistance.fixedAmount,
         dateSubmitted: now.subtract(const Duration(days: 18)),
         documents: [
           DocumentItem(
@@ -394,6 +464,12 @@ class LocalDataRepository implements DataRepository {
           ),
           DocumentItem(
             id: 'doc_b4',
+            name: 'Community Tax Certificate (Cedula)',
+            isRequired: true,
+            isVerifiedByStaff: true,
+          ),
+          DocumentItem(
+            id: 'doc_b5',
             name: 'Valid Government-issued ID',
             isRequired: true,
             isVerifiedByStaff: true,
@@ -414,27 +490,27 @@ class LocalDataRepository implements DataRepository {
     _notifications.addAll([
       NotificationItem(
         id: 'notif_1',
-        title: 'Status Update: Ready for Release',
+        title: 'Ready for Release (TQ-2026-0788)',
         message:
-            'Your application (Ref: TQ-2026-0788) is now ready for release at Quezon Municipal Hall. Please bring your valid ID.',
+            'Your Medical Assistance application (Ref: TQ-2026-0788, Fixed Grant: ₱5,000) is now Ready for Release at Quezon Municipal Hall. Please bring your original Valid Government ID, Cedula, and digital claim stub when claiming.',
         timestamp: now.subtract(const Duration(hours: 12)),
         referenceNumber: 'TQ-2026-0788',
         isRead: false,
       ),
       NotificationItem(
         id: 'notif_2',
-        title: 'Documents Under Review',
+        title: 'Under Review (TQ-2026-0812)',
         message:
-            'Your application (Ref: TQ-2026-0812) is currently being checked by the Office of Barangay Affairs staff.',
+            'Your Cash Assistance application (Ref: TQ-2026-0812) is currently at Step 2 of 5 (Under Review). Office of Barangay Affairs staff are checking your paper requirements.',
         timestamp: now.subtract(const Duration(days: 2)),
         referenceNumber: 'TQ-2026-0812',
         isRead: true,
       ),
       NotificationItem(
         id: 'notif_3',
-        title: 'Application Received',
+        title: 'Application Received (TQ-2026-0812)',
         message:
-            'Your application (Ref: TQ-2026-0812) was received by the Office of Barangay Affairs.',
+            'Your application (Ref: TQ-2026-0812) was officially received by the Office of Barangay Affairs counter. You will receive updates here as each step completes.',
         timestamp: now.subtract(const Duration(days: 4)),
         referenceNumber: 'TQ-2026-0812',
         isRead: true,
@@ -468,6 +544,7 @@ class LocalDataRepository implements DataRepository {
     required String mobileNumber,
     required String password,
   }) async {
+    await _ensureInitialized();
     final normalized = mobileNumber.replaceAll(RegExp(r'[^0-9]'), '');
     final entry = _demoUsers[normalized];
     if (entry != null && entry.password == password) {
@@ -478,6 +555,7 @@ class LocalDataRepository implements DataRepository {
 
   @override
   Future<List<AssistanceApplication>> getApplications() async {
+    await _ensureInitialized();
     return List.unmodifiable(_applications);
   }
 
@@ -487,10 +565,11 @@ class LocalDataRepository implements DataRepository {
     required String mobileNumber,
     required String barangay,
     required AssistanceType assistanceType,
-    required double requestedAmount,
   }) async {
+    await _ensureInitialized();
     final nextNumber = 820 + _applications.length;
     final ref = 'TQ-2026-0$nextNumber';
+    final fixedAmount = assistanceType.fixedAmount;
 
     final reqDocs = assistanceType
         .requiredDocuments('en')
@@ -512,7 +591,7 @@ class LocalDataRepository implements DataRepository {
       barangay: barangay,
       assistanceType: assistanceType,
       status: ApplicationStatus.received,
-      requestedAmount: requestedAmount,
+      requestedAmount: fixedAmount,
       dateSubmitted: DateTime.now(),
       documents: reqDocs,
       checkpointLogs: [
@@ -521,7 +600,8 @@ class LocalDataRepository implements DataRepository {
           recordedBy: 'eTulong Mobile Portal',
           office: 'Office of Barangay Affairs',
           timestamp: DateTime.now(),
-          note: 'Application registered. Please submit 3 paper copies at intake.',
+          note:
+              'Application registered (Fixed Grant: ₱${fixedAmount.toStringAsFixed(0)}). Submit 3 physical copies at intake.',
         ),
       ],
     );
@@ -532,14 +612,15 @@ class LocalDataRepository implements DataRepository {
       0,
       NotificationItem(
         id: 'notif_${DateTime.now().millisecondsSinceEpoch}',
-        title: 'Application Received: $ref',
+        title: 'Application Received ($ref)',
         message:
-            'Your application ($ref) has been logged. Please bring 3 physical copies of your requirements to the Office of Barangay Affairs.',
+            'Your ${assistanceType.title('en')} application ($ref) for the fixed grant of ₱${fixedAmount.toStringAsFixed(0)} has been received (Step 1 of 5). Please bring 3 physical copies of your requirements to the Office of Barangay Affairs for staff verification.',
         timestamp: DateTime.now(),
         referenceNumber: ref,
       ),
     );
 
+    await _persist();
     return newApp;
   }
 
@@ -550,6 +631,7 @@ class LocalDataRepository implements DataRepository {
     required bool isVerified,
     String? remarks,
   }) async {
+    await _ensureInitialized();
     final app = _applications.firstWhere(
       (a) => a.referenceNumber == referenceNumber,
     );
@@ -558,6 +640,7 @@ class LocalDataRepository implements DataRepository {
     if (remarks != null) {
       doc.remarks = remarks;
     }
+    await _persist();
   }
 
   @override
@@ -568,9 +651,17 @@ class LocalDataRepository implements DataRepository {
     required String office,
     required String note,
   }) async {
+    await _ensureInitialized();
     final app = _applications.firstWhere(
       (a) => a.referenceNumber == referenceNumber,
     );
+
+    if (app.status.nextStage != newStatus) {
+      throw StateError(
+        'Sequential progression required: cannot jump from ${app.status.label('en')} to ${newStatus.label('en')}.',
+      );
+    }
+
     app.status = newStatus;
     app.checkpointLogs.add(
       CheckpointLog(
@@ -585,23 +676,24 @@ class LocalDataRepository implements DataRepository {
     String smsText;
     switch (newStatus) {
       case ApplicationStatus.received:
-        smsText = 'Your application ($referenceNumber) has been received.';
+        smsText =
+            'Your application ($referenceNumber) has been received (Step 1 of 5).';
         break;
       case ApplicationStatus.underReview:
         smsText =
-            'Your application ($referenceNumber) documents are now under review.';
+            'Your application ($referenceNumber) is now Under Review (Step 2 of 5). Office of Barangay Affairs staff are checking your documents.';
         break;
       case ApplicationStatus.forVerification:
         smsText =
-            'Your application ($referenceNumber) is now undergoing office verification.';
+            'Your application ($referenceNumber) has passed document completeness and is now For Verification (Step 3 of 5) with MSWDO and municipal records.';
         break;
       case ApplicationStatus.readyForRelease:
         smsText =
-            'Your assistance ($referenceNumber) is ready for release. Please bring your valid ID to Quezon Municipal Hall.';
+            'Your assistance ($referenceNumber) is now Ready for Release (Step 4 of 5)! Please bring your original Valid ID, Cedula, and Claim Stub to Quezon Municipal Hall.';
         break;
       case ApplicationStatus.released:
         smsText =
-            'Your assistance ($referenceNumber) has been released. Thank you.';
+            'Your assistance ($referenceNumber) has been Released (Step 5 of 5). Thank you.';
         break;
     }
 
@@ -609,29 +701,35 @@ class LocalDataRepository implements DataRepository {
       0,
       NotificationItem(
         id: 'notif_${DateTime.now().millisecondsSinceEpoch}',
-        title: 'Status Update: ${newStatus.label('en')} ($referenceNumber)',
+        title: '${newStatus.label('en')} ($referenceNumber)',
         message: smsText,
         timestamp: DateTime.now(),
         referenceNumber: referenceNumber,
       ),
     );
+
+    await _persist();
   }
 
   @override
   Future<List<NotificationItem>> getNotifications() async {
+    await _ensureInitialized();
     return List.unmodifiable(_notifications);
   }
 
   @override
   Future<void> markNotificationRead(String notificationId) async {
+    await _ensureInitialized();
     final idx = _notifications.indexWhere((n) => n.id == notificationId);
     if (idx != -1) {
       _notifications[idx] = _notifications[idx].copyWith(isRead: true);
+      await _persist();
     }
   }
 
   @override
   Future<void> broadcastAnnouncement(String title, String message) async {
+    await _ensureInitialized();
     _notifications.insert(
       0,
       NotificationItem(
@@ -642,15 +740,19 @@ class LocalDataRepository implements DataRepository {
         referenceNumber: 'QUEZON-NOTICE',
       ),
     );
+    await _persist();
   }
 
   @override
   Future<List<SusSubmission>> getSusSubmissions() async {
+    await _ensureInitialized();
     return List.unmodifiable(_susSubmissions);
   }
 
   @override
   Future<void> submitSusEvaluation(SusSubmission submission) async {
+    await _ensureInitialized();
     _susSubmissions.insert(0, submission);
+    await _persist();
   }
 }

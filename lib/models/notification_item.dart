@@ -36,4 +36,25 @@ class NotificationItem {
       isSmsSimulated: isSmsSimulated ?? this.isSmsSimulated,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'message': message,
+        'timestamp': timestamp.toIso8601String(),
+        'referenceNumber': referenceNumber,
+        'isRead': isRead,
+        'isSmsSimulated': isSmsSimulated,
+      };
+
+  factory NotificationItem.fromJson(Map<String, dynamic> json) =>
+      NotificationItem(
+        id: json['id'] as String,
+        title: json['title'] as String,
+        message: json['message'] as String,
+        timestamp: DateTime.parse(json['timestamp'] as String),
+        referenceNumber: json['referenceNumber'] as String,
+        isRead: json['isRead'] as bool? ?? false,
+        isSmsSimulated: json['isSmsSimulated'] as bool? ?? true,
+      );
 }

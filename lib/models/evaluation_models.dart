@@ -138,4 +138,19 @@ class SusSubmission {
     if (s >= 50.0) return 'Marginal / OK (Grade C)';
     return 'Poor / Not Acceptable (Grade F)';
   }
+
+  Map<String, dynamic> toJson() => {
+        'participantCode': participantCode,
+        'role': role,
+        'timestamp': timestamp.toIso8601String(),
+        'responses': responses.map((k, v) => MapEntry(k.toString(), v)),
+      };
+
+  factory SusSubmission.fromJson(Map<String, dynamic> json) => SusSubmission(
+        participantCode: json['participantCode'] as String,
+        role: json['role'] as String,
+        timestamp: DateTime.parse(json['timestamp'] as String),
+        responses: (json['responses'] as Map<String, dynamic>)
+            .map((k, v) => MapEntry(int.parse(k), (v as num).toInt())),
+      );
 }

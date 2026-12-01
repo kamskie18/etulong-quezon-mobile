@@ -10,7 +10,9 @@ void main() {
 }
 
 class ETulongQuezonApp extends StatefulWidget {
-  const ETulongQuezonApp({super.key});
+  final AppState? appState;
+
+  const ETulongQuezonApp({super.key, this.appState});
 
   @override
   State<ETulongQuezonApp> createState() => _ETulongQuezonAppState();
@@ -24,7 +26,7 @@ class _ETulongQuezonAppState extends State<ETulongQuezonApp> {
   @override
   void initState() {
     super.initState();
-    _appState = AppState();
+    _appState = widget.appState ?? AppState();
     _langProvider = LanguageProvider();
     _themeProvider = ThemeProvider();
 

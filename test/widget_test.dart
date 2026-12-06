@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:etulong_quezon/main.dart';
-import 'package:etulong_quezon/models/application.dart';
-import 'package:etulong_quezon/providers/app_state.dart';
-import 'package:etulong_quezon/services/data_repository.dart';
-import 'package:etulong_quezon/services/local_storage.dart';
+import 'package:etulong_quezon/core/models/application.dart';
+import 'package:etulong_quezon/core/providers/app_state.dart';
+import 'package:etulong_quezon/core/services/local_data_repository.dart';
+import 'package:etulong_quezon/core/services/local_storage.dart';
 
 class _InMemoryStorage implements LocalStorage {
   final Map<String, String> _store = {};

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'providers/app_state.dart';
-import 'providers/language_provider.dart';
-import 'providers/theme_provider.dart';
-import 'screens/welcome_screen.dart';
+import 'core/providers/app_state.dart';
+import 'core/providers/language_provider.dart';
+import 'core/providers/theme_provider.dart';
+import 'features/onboarding/welcome_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();

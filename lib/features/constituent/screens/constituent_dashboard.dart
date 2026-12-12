@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/models/application.dart';
 import '../../../core/providers/app_state.dart';
 import '../../../core/providers/language_provider.dart';
@@ -32,6 +33,8 @@ class ConstituentDashboard extends StatefulWidget {
 
 class _ConstituentDashboardState extends State<ConstituentDashboard> {
   int _currentIndex = 0;
+  final List<int> _tabHistory = [];
+  bool _showFullBarangay = false;
 
   @override
   void initState() {
@@ -51,8 +54,9 @@ class _ConstituentDashboardState extends State<ConstituentDashboard> {
 
   @override
   Widget build(BuildContext context) {
-    final unreadCount =
-        widget.appState.notifications.where((n) => !n.isRead).length;
+    final unreadCount = widget.appState.notifications
+        .where((n) => !n.isRead)
+        .length;
 
     final screens = [
       _buildHomeView(),
@@ -71,45 +75,59 @@ class _ConstituentDashboardState extends State<ConstituentDashboard> {
       ),
     ];
 
-    return Scaffold(
-      appBar: AppHeader(
-        title: widget.lang.t('appName'),
-        subtitle:
-            '${widget.lang.t('municipalityHeader')} • ${widget.lang.t('officeHeader')}',
-        appState: widget.appState,
-        lang: widget.lang,
-        theme: widget.theme,
-      ),
-      body: screens[_currentIndex],
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (idx) => setState(() => _currentIndex = idx),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.home_outlined),
-            selectedIcon: const Icon(Icons.home_rounded),
-            label: widget.lang.t('home'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.description_outlined),
-            selectedIcon: const Icon(Icons.description_rounded),
-            label: widget.lang.t('applications'),
-          ),
-          NavigationDestination(
-            icon: Badge(
-              isLabelVisible: unreadCount > 0,
-              label: Text('$unreadCount'),
-              child: const Icon(Icons.notifications_outlined),
+    return PopScope<void>(
+      canPop: _tabHistory.isEmpty,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && _tabHistory.isNotEmpty) {
+          setState(() => _currentIndex = _tabHistory.removeLast());
+        }
+      },
+      child: Scaffold(
+        appBar: AppHeader(
+          title: widget.lang.t('appName'),
+          subtitle:
+              '${widget.lang.t('municipalityHeader')} • ${widget.lang.t('officeHeader')}',
+          appState: widget.appState,
+          lang: widget.lang,
+          theme: widget.theme,
+        ),
+        body: screens[_currentIndex],
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _currentIndex,
+          onDestinationSelected: (idx) {
+            if (idx == _currentIndex) return;
+            setState(() {
+              _tabHistory.add(_currentIndex);
+              _currentIndex = idx;
+            });
+          },
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.home_outlined),
+              selectedIcon: const Icon(Icons.home_rounded),
+              label: widget.lang.t('home'),
             ),
-            selectedIcon: const Icon(Icons.notifications_rounded),
-            label: widget.lang.t('updates'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.settings_outlined),
-            selectedIcon: const Icon(Icons.settings_rounded),
-            label: widget.lang.t('settings'),
-          ),
-        ],
+            NavigationDestination(
+              icon: const Icon(Icons.description_outlined),
+              selectedIcon: const Icon(Icons.description_rounded),
+              label: widget.lang.t('applications'),
+            ),
+            NavigationDestination(
+              icon: Badge(
+                isLabelVisible: unreadCount > 0,
+                label: Text('$unreadCount'),
+                child: const Icon(Icons.notifications_outlined),
+              ),
+              selectedIcon: const Icon(Icons.notifications_rounded),
+              label: widget.lang.t('updates'),
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.settings_outlined),
+              selectedIcon: const Icon(Icons.settings_rounded),
+              label: widget.lang.t('settings'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -117,16 +135,21 @@ class _ConstituentDashboardState extends State<ConstituentDashboard> {
   Widget _buildHomeView() {
     final apps = widget.appState.visibleApplications;
     final underReviewCount = apps
-        .where((a) =>
-            a.status == ApplicationStatus.received ||
-            a.status == ApplicationStatus.underReview)
+        .where(
+          (a) =>
+              a.status == ApplicationStatus.received ||
+              a.status == ApplicationStatus.underReview,
+        )
         .length;
-    final forVerificationCount =
-        apps.where((a) => a.status == ApplicationStatus.forVerification).length;
-    final readyCount =
-        apps.where((a) => a.status == ApplicationStatus.readyForRelease).length;
-    final releasedCount =
-        apps.where((a) => a.status == ApplicationStatus.released).length;
+    final forVerificationCount = apps
+        .where((a) => a.status == ApplicationStatus.forVerification)
+        .length;
+    final readyCount = apps
+        .where((a) => a.status == ApplicationStatus.readyForRelease)
+        .length;
+    final releasedCount = apps
+        .where((a) => a.status == ApplicationStatus.released)
+        .length;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(18),
@@ -184,52 +207,58 @@ class _ConstituentDashboardState extends State<ConstituentDashboard> {
             icon: Icons.search_rounded,
             title: widget.lang.t('trackStatus'),
             color: const Color(0xFF0D5C75),
-            onTap: () => _push(ApplicationTrackingScreen(
-              appState: widget.appState,
-              lang: widget.lang,
-              theme: widget.theme,
-            )),
+            onTap: () => _push(
+              ApplicationTrackingScreen(
+                appState: widget.appState,
+                lang: widget.lang,
+                theme: widget.theme,
+              ),
+            ),
           ),
           const SizedBox(height: 10),
           _buildServiceRow(
             icon: Icons.add_circle_outline_rounded,
             title: widget.lang.t('applyNow'),
             color: const Color(0xFF15803D),
-            onTap: () => _push(AssistanceCategoriesScreen(
-              appState: widget.appState,
-              lang: widget.lang,
-              theme: widget.theme,
-            )),
+            onTap: () => _push(
+              AssistanceCategoriesScreen(
+                appState: widget.appState,
+                lang: widget.lang,
+                theme: widget.theme,
+              ),
+            ),
           ),
           const SizedBox(height: 10),
           _buildServiceRow(
             icon: Icons.checklist_rtl_rounded,
             title: widget.lang.t('requirementsTitle'),
             color: const Color(0xFFD97706),
-            onTap: () => _push(RequirementsGuidanceScreen(
-              lang: widget.lang,
-              theme: widget.theme,
-            )),
+            onTap: () => _push(
+              RequirementsGuidanceScreen(
+                lang: widget.lang,
+                theme: widget.theme,
+              ),
+            ),
           ),
           const SizedBox(height: 10),
           _buildServiceRow(
             icon: Icons.calendar_month_outlined,
             title: widget.lang.t('payoutSchedule'),
             color: const Color(0xFF0284C7),
-            onTap: () => _push(DisbursementScheduleScreen(
-              lang: widget.lang,
-              theme: widget.theme,
-            )),
+            onTap: () => _push(
+              DisbursementScheduleScreen(
+                lang: widget.lang,
+                theme: widget.theme,
+              ),
+            ),
           ),
           const SizedBox(height: 10),
           _buildServiceRow(
             icon: Icons.help_outline_rounded,
             title: widget.lang.t('faqsTitle'),
             color: const Color(0xFF6D28D9),
-            onTap: () => _push(FaqScreen(
-              lang: widget.lang,
-              theme: widget.theme,
-            )),
+            onTap: () =>
+                _push(FaqScreen(lang: widget.lang, theme: widget.theme)),
           ),
           const SizedBox(height: 26),
 
@@ -240,7 +269,9 @@ class _ConstituentDashboardState extends State<ConstituentDashboard> {
                 child: Text(
                   widget.lang.t('recentApplications'),
                   style: const TextStyle(
-                      fontSize: 17, fontWeight: FontWeight.bold),
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               TextButton(
@@ -254,21 +285,26 @@ class _ConstituentDashboardState extends State<ConstituentDashboard> {
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child:
-                    Center(child: Text(widget.lang.t('noApplicationsFound'))),
+                child: Center(
+                  child: Text(widget.lang.t('noApplicationsFound')),
+                ),
               ),
             )
           else
-            ...apps.take(3).map(
+            ...apps
+                .take(3)
+                .map(
                   (app) => ApplicationSummaryCard(
                     application: app,
                     lang: widget.lang,
-                    onTap: () => _push(ApplicationTrackingScreen(
-                      appState: widget.appState,
-                      lang: widget.lang,
-                      theme: widget.theme,
-                      initialReference: app.referenceNumber,
-                    )),
+                    onTap: () => _push(
+                      ApplicationTrackingScreen(
+                        appState: widget.appState,
+                        lang: widget.lang,
+                        theme: widget.theme,
+                        initialReference: app.referenceNumber,
+                      ),
+                    ),
                   ),
                 ),
         ],
@@ -290,7 +326,9 @@ class _ConstituentDashboardState extends State<ConstituentDashboard> {
                 child: Text(
                   widget.lang.t('applications'),
                   style: const TextStyle(
-                      fontSize: 20, fontWeight: FontWeight.bold),
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               OutlinedButton.icon(
@@ -300,11 +338,13 @@ class _ConstituentDashboardState extends State<ConstituentDashboard> {
                 ),
                 icon: const Icon(Icons.search, size: 18),
                 label: Text(widget.lang.t('trackButton')),
-                onPressed: () => _push(ApplicationTrackingScreen(
-                  appState: widget.appState,
-                  lang: widget.lang,
-                  theme: widget.theme,
-                )),
+                onPressed: () => _push(
+                  ApplicationTrackingScreen(
+                    appState: widget.appState,
+                    lang: widget.lang,
+                    theme: widget.theme,
+                  ),
+                ),
               ),
             ],
           ),
@@ -321,12 +361,14 @@ class _ConstituentDashboardState extends State<ConstituentDashboard> {
               (app) => ApplicationSummaryCard(
                 application: app,
                 lang: widget.lang,
-                onTap: () => _push(ApplicationTrackingScreen(
-                  appState: widget.appState,
-                  lang: widget.lang,
-                  theme: widget.theme,
-                  initialReference: app.referenceNumber,
-                )),
+                onTap: () => _push(
+                  ApplicationTrackingScreen(
+                    appState: widget.appState,
+                    lang: widget.lang,
+                    theme: widget.theme,
+                    initialReference: app.referenceNumber,
+                  ),
+                ),
               ),
             ),
         ],
@@ -357,22 +399,53 @@ class _ConstituentDashboardState extends State<ConstituentDashboard> {
                 ),
               ),
               const SizedBox(width: 8),
-              Flexible(
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    'Brgy. ${widget.appState.currentUserBarangay}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+              Semantics(
+                button: true,
+                expanded: _showFullBarangay,
+                label: 'Barangay ${widget.appState.currentUserBarangay}',
+                hint: _showFullBarangay
+                    ? 'Tap to show less'
+                    : 'Tap to show the full barangay name',
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () =>
+                      setState(() => _showFullBarangay = !_showFullBarangay),
+                  child: Container(
+                    constraints: const BoxConstraints(maxWidth: 190),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            'Brgy. ${widget.appState.currentUserBarangay}',
+                            maxLines: _showFullBarangay ? 3 : 1,
+                            overflow: _showFullBarangay
+                                ? TextOverflow.visible
+                                : TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          _showFullBarangay
+                              ? Icons.expand_less
+                              : Icons.expand_more,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -421,7 +494,9 @@ class _ConstituentDashboardState extends State<ConstituentDashboard> {
                 child: Text(
                   title,
                   style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w600),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
               Icon(Icons.chevron_right_rounded, color: Colors.grey[500]),

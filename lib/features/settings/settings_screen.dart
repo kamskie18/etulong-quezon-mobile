@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/providers/app_state.dart';
 import '../../core/providers/language_provider.dart';
 import '../../core/providers/theme_provider.dart';
@@ -156,8 +157,10 @@ class SettingsScreen extends StatelessWidget {
               ),
               title: Text(
                 theme.isDarkMode ? lang.t('darkMode') : lang.t('lightMode'),
-                style:
-                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               value: theme.isDarkMode,
               onChanged: (val) => theme.toggleTheme(val),
@@ -175,8 +178,10 @@ class SettingsScreen extends StatelessWidget {
               ),
               title: Text(
                 lang.t('seniorFriendly'),
-                style:
-                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               subtitle: Text(
                 lang.t('seniorFriendlyDesc'),
@@ -195,8 +200,10 @@ class SettingsScreen extends StatelessWidget {
               leading: Icon(Icons.rate_review_outlined, color: primaryColor),
               title: Text(
                 lang.t('usabilitySurvey'),
-                style:
-                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               subtitle: Text(
                 lang.t('usabilitySurveyDesc'),
@@ -223,16 +230,14 @@ class SettingsScreen extends StatelessWidget {
           OutlinedButton.icon(
             icon: const Icon(Icons.logout_rounded),
             label: Text(lang.t('signOut')),
-            onPressed: () {
-              appState.logout();
+            onPressed: () async {
+              await appState.logout();
+              if (!context.mounted) return;
               Navigator.pushAndRemoveUntil(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => LoginScreen(
-                    appState: appState,
-                    lang: lang,
-                    theme: theme,
-                  ),
+                  builder: (_) =>
+                      LoginScreen(appState: appState, lang: lang, theme: theme),
                 ),
                 (route) => false,
               );

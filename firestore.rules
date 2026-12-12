@@ -1,0 +1,38 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    match /users/{userId} {
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasOnly([
+          'uid', 'fullName', 'email', 'mobileNumber', 'barangay', 'role', 'createdAt'
+        ])
+        && request.resource.data.uid == userId
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == 'constituent'
+        && request.resource.data.fullName is string
+        && request.resource.data.fullName.size() >= 2
+        && request.resource.data.fullName.size() <= 100
+        && request.resource.data.mobileNumber is string
+        && request.resource.data.mobileNumber.size() >= 10
+        && request.resource.data.mobileNumber.size() <= 20
+        && request.resource.data.barangay is string
+        && request.resource.data.barangay.size() >= 2
+        && request.resource.data.barangay.size() <= 80
+        && request.resource.data.createdAt == request.time;
+
+      allow get: if isOwner(userId);
+      allow list, update, delete: if false;
+    }
+
+    // Application, notification, evaluation, and all other collections stay closed
+    // until their access rules are designed and reviewed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

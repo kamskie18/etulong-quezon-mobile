@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/models/application.dart';
 import '../../../core/providers/app_state.dart';
 import '../../../core/providers/language_provider.dart';
@@ -27,6 +28,7 @@ class StaffDashboard extends StatefulWidget {
 
 class _StaffDashboardState extends State<StaffDashboard> {
   int _currentIndex = 0;
+  final List<int> _tabHistory = [];
   ApplicationStatus? _filterStatus;
   final _searchController = TextEditingController();
   String _searchQuery = '';
@@ -65,37 +67,49 @@ class _StaffDashboardState extends State<StaffDashboard> {
       ),
     ];
 
-    return Scaffold(
-      appBar: AppHeader(
-        title: widget.lang.t('officeHeader'),
-        subtitle: widget.lang.t('municipalityHeader'),
-        appState: widget.appState,
-        lang: widget.lang,
-        theme: widget.theme,
-      ),
-      body: screens[_currentIndex],
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (idx) {
-          setState(() => _currentIndex = idx);
-        },
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.assignment_outlined),
-            selectedIcon: const Icon(Icons.assignment_rounded),
-            label: widget.lang.t('staffQueue'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.document_scanner_outlined),
-            selectedIcon: const Icon(Icons.document_scanner_rounded),
-            label: widget.lang.t('scanner'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.settings_outlined),
-            selectedIcon: const Icon(Icons.settings_rounded),
-            label: widget.lang.t('settings'),
-          ),
-        ],
+    return PopScope<void>(
+      canPop: _tabHistory.isEmpty,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && _tabHistory.isNotEmpty) {
+          setState(() => _currentIndex = _tabHistory.removeLast());
+        }
+      },
+      child: Scaffold(
+        appBar: AppHeader(
+          title: widget.lang.t('officeHeader'),
+          subtitle: widget.lang.t('municipalityHeader'),
+          appState: widget.appState,
+          lang: widget.lang,
+          theme: widget.theme,
+        ),
+        body: screens[_currentIndex],
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _currentIndex,
+          onDestinationSelected: (idx) {
+            if (idx == _currentIndex) return;
+            setState(() {
+              _tabHistory.add(_currentIndex);
+              _currentIndex = idx;
+            });
+          },
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.assignment_outlined),
+              selectedIcon: const Icon(Icons.assignment_rounded),
+              label: widget.lang.t('staffQueue'),
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.document_scanner_outlined),
+              selectedIcon: const Icon(Icons.document_scanner_rounded),
+              label: widget.lang.t('scanner'),
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.settings_outlined),
+              selectedIcon: const Icon(Icons.settings_rounded),
+              label: widget.lang.t('settings'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -106,7 +120,8 @@ class _StaffDashboardState extends State<StaffDashboard> {
       final matchesStatus =
           _filterStatus == null || app.status == _filterStatus;
       final q = _searchQuery.toLowerCase();
-      final matchesQuery = q.isEmpty ||
+      final matchesQuery =
+          q.isEmpty ||
           app.referenceNumber.toLowerCase().contains(q) ||
           app.applicantName.toLowerCase().contains(q) ||
           app.barangay.toLowerCase().contains(q);
@@ -133,8 +148,11 @@ class _StaffDashboardState extends State<StaffDashboard> {
                     color: Colors.white.withValues(alpha: 0.16),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.badge_outlined,
-                      color: Colors.white, size: 26),
+                  child: const Icon(
+                    Icons.badge_outlined,
+                    color: Colors.white,
+                    size: 26,
+                  ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(

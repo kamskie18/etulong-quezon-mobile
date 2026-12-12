@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
+
 import '../models/application.dart';
 import '../models/evaluation_models.dart';
 import '../models/notification_item.dart';
 import '../services/data_repository.dart';
+import '../services/firebase_account_service.dart';
 import '../services/local_data_repository.dart';
 
 export '../services/data_repository.dart' show UserRole, UserAccount;
 
 class AppState extends ChangeNotifier {
   final DataRepository _repository;
+  final FirebaseAccountService _firebaseAccounts;
+  bool _usesFirebaseAccount = false;
 
   UserAccount? _currentUser;
   List<AssistanceApplication> _applications = [];
@@ -16,8 +20,11 @@ class AppState extends ChangeNotifier {
   List<SusSubmission> _susSubmissions = [];
   bool _isLoading = false;
 
-  AppState({DataRepository? repository})
-      : _repository = repository ?? LocalDataRepository() {
+  AppState({
+    DataRepository? repository,
+    FirebaseAccountService? firebaseAccounts,
+  }) : _repository = repository ?? LocalDataRepository(),
+       _firebaseAccounts = firebaseAccounts ?? FirebaseAccountService() {
     _loadInitialData();
   }
 
@@ -37,8 +44,10 @@ class AppState extends ChangeNotifier {
   /// RBAC: Constituents only view their own application records.
   List<AssistanceApplication> get visibleApplications {
     if (currentRole == UserRole.constituent && _currentUser != null) {
-      final userMobile =
-          _currentUser!.mobileNumber.replaceAll(RegExp(r'[^0-9]'), '');
+      final userMobile = _currentUser!.mobileNumber.replaceAll(
+        RegExp(r'[^0-9]'),
+        '',
+      );
       return _applications.where((app) {
         final appMobile = app.mobileNumber.replaceAll(RegExp(r'[^0-9]'), '');
         return appMobile == userMobile ||
@@ -51,8 +60,10 @@ class AppState extends ChangeNotifier {
 
   double get averageSusScore {
     if (_susSubmissions.isEmpty) return 0.0;
-    final total =
-        _susSubmissions.fold<double>(0.0, (sum, item) => sum + item.score);
+    final total = _susSubmissions.fold<double>(
+      0.0,
+      (sum, item) => sum + item.score,
+    );
     return total / _susSubmissions.length;
   }
 
@@ -73,12 +84,20 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<UserAccount?> login(String mobileNumber, String password) async {
-    final account = await _repository.signIn(
-      mobileNumber: mobileNumber,
-      password: password,
-    );
+  Future<UserAccount?> login(String loginIdentifier, String password) async {
+    final isEmail = loginIdentifier.contains('@');
+    final account = isEmail
+        ? await _firebaseAccounts.signInConstituent(
+            email: loginIdentifier,
+            password: password,
+          )
+        : await _repository.signIn(
+            mobileNumber: loginIdentifier,
+            password: password,
+          );
+
     if (account != null) {
+      _usesFirebaseAccount = isEmail;
       _currentUser = account;
       _applications = await _repository.getApplications();
       _notifications = await _repository.getNotifications();
@@ -87,7 +106,33 @@ class AppState extends ChangeNotifier {
     return account;
   }
 
-  void logout() {
+  Future<UserAccount> registerConstituent({
+    required String fullName,
+    required String email,
+    required String mobileNumber,
+    required String barangay,
+    required String password,
+  }) async {
+    final account = await _firebaseAccounts.createConstituent(
+      fullName: fullName,
+      email: email,
+      mobileNumber: mobileNumber,
+      barangay: barangay,
+      password: password,
+    );
+    _usesFirebaseAccount = true;
+    _currentUser = account;
+    _applications = await _repository.getApplications();
+    _notifications = await _repository.getNotifications();
+    notifyListeners();
+    return account;
+  }
+
+  Future<void> logout() async {
+    if (_usesFirebaseAccount) {
+      await _firebaseAccounts.signOut();
+    }
+    _usesFirebaseAccount = false;
     _currentUser = null;
     notifyListeners();
   }

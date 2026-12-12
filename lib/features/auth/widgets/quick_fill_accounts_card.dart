@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/providers/language_provider.dart';
 
-/// Quick-fill credentials card for testing Resident, Staff, and Admin roles before Firebase Auth.
+/// Quick-fill local demo credentials for Resident, Staff, and Admin roles.
 class QuickFillAccountsCard extends StatelessWidget {
   final LanguageProvider lang;
   final String activeMobile;
@@ -24,9 +25,7 @@ class QuickFillAccountsCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Theme.of(context).cardTheme.color,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: primaryColor.withValues(alpha: 0.25),
-        ),
+        border: Border.all(color: primaryColor.withValues(alpha: 0.25)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -42,10 +41,7 @@ class QuickFillAccountsCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             lang.t('quickFillSubtitle'),
-            style: TextStyle(
-              fontSize: 13,
-              color: Colors.grey[600],
-            ),
+            style: TextStyle(fontSize: 13, color: Colors.grey[600]),
           ),
           const SizedBox(height: 12),
           Row(
@@ -56,7 +52,8 @@ class QuickFillAccountsCard extends StatelessWidget {
                   icon: Icons.person_outline,
                   color: const Color(0xFF0D5C75),
                   isActive: activeMobile == '09171234567',
-                  onTap: () => onSelectCredentials('09171234567', 'password123'),
+                  onTap: () =>
+                      onSelectCredentials('09171234567', 'password123'),
                 ),
               ),
               const SizedBox(width: 8),
@@ -66,7 +63,8 @@ class QuickFillAccountsCard extends StatelessWidget {
                   icon: Icons.badge_outlined,
                   color: const Color(0xFFD97706),
                   isActive: activeMobile == '09198882026',
-                  onTap: () => onSelectCredentials('09198882026', 'password123'),
+                  onTap: () =>
+                      onSelectCredentials('09198882026', 'password123'),
                 ),
               ),
               const SizedBox(width: 8),
@@ -76,7 +74,8 @@ class QuickFillAccountsCard extends StatelessWidget {
                   icon: Icons.admin_panel_settings_outlined,
                   color: const Color(0xFFB91C1C),
                   isActive: activeMobile == '09229995555',
-                  onTap: () => onSelectCredentials('09229995555', 'password123'),
+                  onTap: () =>
+                      onSelectCredentials('09229995555', 'password123'),
                 ),
               ),
             ],

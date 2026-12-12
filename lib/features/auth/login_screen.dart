@@ -1,10 +1,13 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+
 import '../../core/providers/app_state.dart';
 import '../../core/providers/language_provider.dart';
 import '../../core/providers/theme_provider.dart';
 import '../constituent/screens/constituent_dashboard.dart';
 import '../staff/screens/staff_dashboard.dart';
 import '../admin/screens/admin_dashboard.dart';
+import 'sign_up_screen.dart';
 import 'widgets/quick_fill_accounts_card.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -54,10 +57,33 @@ class _LoginScreenState extends State<LoginScreen> {
       _errorMessage = null;
     });
 
-    final account = await widget.appState.login(
-      _mobileController.text.trim(),
-      _passwordController.text,
-    );
+    UserAccount? account;
+    try {
+      account = await widget.appState.login(
+        _mobileController.text.trim(),
+        _passwordController.text,
+      );
+    } on FirebaseAuthException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _errorMessage = switch (error.code) {
+          'user-not-found' ||
+          'wrong-password' ||
+          'invalid-credential' => widget.lang.t('invalidCredentials'),
+          'network-request-failed' => widget.lang.t('signInFailed'),
+          _ => widget.lang.t('invalidCredentials'),
+        };
+      });
+      return;
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _errorMessage = widget.lang.t('signInFailed');
+      });
+      return;
+    }
 
     if (!mounted) return;
     setState(() => _isSubmitting = false);
@@ -71,20 +97,20 @@ class _LoginScreenState extends State<LoginScreen> {
 
     final nextScreen = switch (account.role) {
       UserRole.constituent => ConstituentDashboard(
-          appState: widget.appState,
-          lang: widget.lang,
-          theme: widget.theme,
-        ),
+        appState: widget.appState,
+        lang: widget.lang,
+        theme: widget.theme,
+      ),
       UserRole.staff => StaffDashboard(
-          appState: widget.appState,
-          lang: widget.lang,
-          theme: widget.theme,
-        ),
+        appState: widget.appState,
+        lang: widget.lang,
+        theme: widget.theme,
+      ),
       UserRole.admin => AdminDashboard(
-          appState: widget.appState,
-          lang: widget.lang,
-          theme: widget.theme,
-        ),
+        appState: widget.appState,
+        lang: widget.lang,
+        theme: widget.theme,
+      ),
     };
 
     Navigator.pushAndRemoveUntil(
@@ -115,10 +141,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 value: AppLanguage.filipino,
                 child: Text('Filipino / Tagalog'),
               ),
-              PopupMenuItem(
-                value: AppLanguage.english,
-                child: Text('English'),
-              ),
+              PopupMenuItem(value: AppLanguage.english, child: Text('English')),
             ],
           ),
         ],
@@ -181,7 +204,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 16),
                 ],
                 Text(
-                  widget.lang.t('mobileNumber'),
+                  widget.lang.t('loginIdentifier'),
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 15,
@@ -190,14 +213,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _mobileController,
-                  keyboardType: TextInputType.phone,
+                  keyboardType: TextInputType.emailAddress,
                   style: const TextStyle(fontSize: 16),
                   decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.phone_android_rounded),
-                    hintText: '09171234567',
+                    prefixIcon: Icon(Icons.person_outline_rounded),
+                    hintText: '09171234567 or name@example.com',
                   ),
                   validator: (val) => (val == null || val.trim().isEmpty)
-                      ? 'Please enter your mobile number'
+                      ? 'Enter your mobile number or email address.'
                       : null,
                 ),
                 const SizedBox(height: 18),
@@ -244,6 +267,25 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         )
                       : Text(widget.lang.t('loginButton')),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.person_add_alt_1_outlined),
+                  label: Text(widget.lang.t('createAccount')),
+                  onPressed: _isSubmitting
+                      ? null
+                      : () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => SignUpScreen(
+                                appState: widget.appState,
+                                lang: widget.lang,
+                                theme: widget.theme,
+                              ),
+                            ),
+                          );
+                        },
                 ),
                 const SizedBox(height: 28),
                 QuickFillAccountsCard(

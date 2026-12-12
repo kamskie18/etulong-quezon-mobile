@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "376964198520",
+    "project_id": "etulong-quezon-demo-20261212",
+    "storage_bucket": "etulong-quezon-demo-20261212.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:376964198520:android:a4fb950965cb24a1f1bd8d",
+        "android_client_info": {
+          "package_name": "com.cmu.it3b05.etulong_quezon"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCelqj4pbhHa8ndNXsGRQA3lhXURoPVptE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
